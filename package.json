@@ -1,0 +1,5 @@
+{
+  "name": "kyoyu-erabi",
+  "private": true,
+  "scripts": { "test": "node test/run.cjs" }
+}

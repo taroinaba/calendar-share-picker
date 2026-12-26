@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>共有えらび 体験版</title>
+<meta name="claude:search" content="カレンダーの予定を、共有する・しないに振り分けるスマホ画面の見本。日付順の一覧で、決めていない予定は黄色で出る。カレンダーごとの共有のしかたやお知らせも試せる。黄色と青を使った日本語のアプリ風モックアップで、予定はすべて架空。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191813);--ink:light-dark(#1f1d16,#f4f1e6);--sub:light-dark(#625e50,#b5b09f);--line:light-dark(#e4e1d6,#37352b);--sun:light-dark(#ffd84d,#6e5800);--card:light-dark(#fff,#24220f);--on:light-dark(#1d4ed8,#8fb0ff);--onink:light-dark(#fff,#10193a);--off:light-dark(#8b8778,#7d7969);--out:light-dark(#ece9de,#0e0d0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--out);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New","Noto Sans JP","Hiragino Sans",sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+#app{position:relative;height:100%;max-width:480px;margin:auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#demo{display:flex;align-items:center;justify-content:space-between;gap:12px;background:light-dark(#1f1d16,#000);color:#fff;padding:4px 8px 4px 16px;font-size:14px}
+#demo button{font-weight:700;padding:0 14px;text-decoration:underline;text-underline-offset:4px;flex:none}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:32px}
+h1{font-size:26px;font-weight:900;line-height:1.2}
+.top{padding:18px 16px 14px}.top p{color:var(--sub);font-size:14px;margin-top:4px}
+.ask{display:flex;align-items:center;gap:12px;padding:4px 16px 10px;font-size:14px}.ask p{flex:1}.ask b{background:var(--sun);border-radius:4px;padding:1px 5px}
+.ask button{flex:none;border:1px solid var(--off);border-radius:22px;padding:0 14px;font-weight:700}.ask [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.yet{background:var(--sun);--sub:var(--ink)}.yet .two{grid-column:1/-1;margin-top:2px}.yet .two button{background:var(--card)}.yet .two .y{background:var(--on)}
+.t{font-weight:700;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.m{font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:0 10px;align-items:center}
+.c{display:inline-flex;align-items:center;gap:6px}.c::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--k)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.two button{border-radius:10px;font-weight:700;border:2px solid var(--on);color:var(--on);min-height:48px}
+.two .y{background:var(--on);color:var(--onink)}
+h3{font-size:15px;font-weight:700;padding:20px 16px 4px}
+.row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+.row time{font-size:14px;font-variant-numeric:tabular-nums;line-height:1.3}
+.hot{background:light-dark(#fff3bf,#3a3110)}
+.sw{width:76px;display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.2;color:var(--sub);padding:4px 0}
+.sw i{width:50px;height:28px;border-radius:14px;background:var(--off);position:relative;transition:background .15s}
+.sw i::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
+.sw[aria-checked=true]{color:var(--on);font-weight:700}.sw[aria-checked=true] i{background:var(--on)}.sw[aria-checked=true] i::after{left:25px}
+.rule{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 16px;border-bottom:1px solid var(--line)}
+.rule .c{font-weight:700;font-size:17px;line-height:1.3;display:flex;gap:8px;overflow-wrap:anywhere}.rule .c::before{width:16px;height:16px;border-radius:5px;flex:none}
+.tri{display:flex;gap:10px;flex:none}.tri button{width:50px;height:50px;padding:0;border-radius:50%;border:2px solid light-dark(#d5d1c4,#55513f);color:light-dark(#8f8b7c,#a29d8b);display:grid;place-content:center}
+.rule svg,.key svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.rule svg.l{width:29px;height:29px;stroke-width:2.6}
+.q-off{--q:#d8483b;--p:#fff}.q-ask{--q:#ffc91f;--p:#1f1d16}.q-on{--q:#1d5fe0;--p:#fff}
+.tri [aria-pressed=true],.key i{background:var(--q);border-color:var(--q);color:var(--p)}
+.key{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px clamp(6px,2.5vw,12px);padding:8px 16px 12px;font-size:clamp(13px,3.7vw,14px);font-weight:700;border-bottom:1px solid var(--line)}
+.key span{display:flex;align-items:center;gap:5px}.key i{width:26px;height:26px;border-radius:50%;display:grid;place-content:center}.key svg{width:14px;height:14px;stroke-width:4}.key svg.l{width:18px;height:18px;stroke-width:3}
+.go{position:sticky;bottom:-32px;margin-bottom:-32px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);box-shadow:0 -4px 16px #0002}.go button{width:100%;min-height:52px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px}.go button:disabled{background:var(--off);color:#fff}
+.ntf{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px;background:var(--sun)}
+.ntf label{min-width:0;font-size:14px;display:flex;align-items:center;gap:8px;margin-top:6px}
+.ntf .sw,.ntf .sw[aria-checked=true]{color:var(--ink)}
+input,select{background:var(--bg);border:1px solid var(--off);border-radius:10px;min-height:46px;padding:0 12px;width:100%}
+.ntf select{width:auto}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{min-height:58px;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:6px}
+nav [aria-current]{color:var(--ink);font-weight:900;box-shadow:inset 0 3px var(--ink)}
+nav button:focus-visible{outline-offset:-4px}
+nav b{background:var(--sun);color:var(--ink);border-radius:11px;min-width:22px;padding:0 6px;font-size:13px;line-height:22px}
+#toast{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));background:light-dark(#1f1d16,#f4f1e6);color:light-dark(#fff,#1f1d16);border-radius:12px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;min-height:56px}
+#toast button{font-weight:700;padding:0 12px;flex:none;color:light-dark(#ffd84d,#1d4ed8)}
+#note{position:absolute;top:8px;left:8px;right:8px;background:light-dark(#f7f6f1,#33312a);border-radius:22px;padding:14px 18px;text-align:left;box-shadow:0 8px 28px #0006;animation:d .25s}
+#note small{display:block;font-size:13px;color:var(--sub)}#note b{display:block}
+@keyframes d{from{transform:translateY(-120%)}}
+[hidden]{display:none!important}
+dialog{border:0;background:var(--bg);color:var(--ink);width:100%;max-width:480px;margin:auto auto 0;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+dialog::backdrop{background:#0008}
+dialog h2{font-size:20px;font-weight:900}dialog p{font-size:14px;color:var(--sub);margin:4px 0 8px}
+#menu li button{width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line);font-weight:700}
+#menu small{display:block;font-size:14px;font-weight:500;color:var(--sub)}
+form label{display:block;font-size:14px;font-weight:700;margin-top:12px}form label>*{margin-top:4px;font-weight:500;font-size:16px}
+form .two{margin-top:0}form .btn{border-radius:10px}
+.act{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px}.act button{border-radius:10px;font-weight:700;border:2px solid var(--on);color:var(--on);min-height:50px}.act .y{background:var(--on);color:var(--onink)}
+.none{padding:24px 16px;color:var(--sub)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div id="app">
+<div id="demo"><span>体験版です。予定はすべて架空です</span><button id="try">お試し操作</button></div>
+<main id="main" tabindex="-1"></main>
+<div id="toast" role="status" hidden><span></span><button id="undo">元に戻す</button></div>
+<button id="note" hidden><small>共有えらび　今</small><b></b><span>タップして決める</span></button>
+<nav id="nav" aria-label="画面の切り替え"></nav>
+</div>
+<dialog id="menu" aria-labelledby="mh"><h2 id="mh">お試し操作</h2><p>実際には自動で起きることを、ここから起こせます。</p><ul>
+<li><button data-d="add">カレンダーアプリに新しい予定を書く<small>書いた予定がどこに出るか</small></button></li>
+<li><button data-d="move">共有中の予定の時間を変える<small>共有先も自動で変わるか</small></button></li>
+<li><button data-d="del">共有中の予定を消す<small>共有先からも消えるか</small></button></li>
+<li><button data-d="note">選び忘れのお知らせを出す<small>予定が近いのに、まだ決めていないときに届く</small></button></li>
+<li><button data-d="reset">最初の画面に戻す<small>はじめて開いたときのカレンダー選びから</small></button></li>
+<li><button data-d="close">閉じる</button></li></ul></dialog>
+<dialog id="add" aria-labelledby="ah"><h2 id="ah">カレンダーアプリに書いたつもりで</h2><p>実際は、いつものカレンダーアプリで書きます。</p>
+<form id="form"><label>予定<input id="f-title" required maxlength="40"></label><label>カレンダー<select id="f-cat"></select></label>
+<div class="two"><label>日付<input id="f-date" type="date" required></label><label>時間<input id="f-time" type="time"></label></div>
+<div class="act"><button type="button" id="f-no">やめる</button><button class="y">書いた</button></div></form></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return iso(d)};
+const show=s=>{const d=new Date(s+'T12:00');return `${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`};
+const near=s=>s===day(0)?'今日　':s===day(1)?'明日　':'';
+const cats={work:['仕事','#2f6fe4'],hosp:['通院','#e0483e'],fam:['家族','#f08a1d'],home:['実家','#a8672f'],les:['習いごと','#8a4fd0'],fri:['友だち','#e85a9c'],shop:['買いもの','#1b9e8f'],pay:['手続き・支払い','#68707a'],out:['おでかけ','#4a9e2f'],me:['じぶん時間','#c9a100']};
+const RULE={off:'共有しない',ask:'1件ずつ選ぶ',on:'すべて共有'};
+const ICON={off:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>',ask:'<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /> <path d="M13 6h8" /> <path d="M13 12h8" /> <path d="M13 18h8" /></svg>',on:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg>'};
+const key=()=>`<div class="key">${Object.keys(RULE).map(q=>`<span class="q-${q}"><i>${ICON[q]}</i>${RULE[q]}</span>`).join('')}</div>`;
+const three=(k,name,now)=>`<div class="tri" role="group" aria-label="${name}">${Object.keys(RULE).map(q=>`<button class="q-${q}" data-k="r:${k}:${q}" aria-pressed="${now===q}" aria-label="${RULE[q]}" title="${RULE[q]}">${ICON[q]}</button>`).join('')}</div>`;
+const fresh=()=>({tab:'rule',first:true,ntf:true,at:'20:00',lead:7,again:2,hot:'',only:false,
+ rule:{work:'ask',hosp:'off',fam:'on',home:'on',les:'ask',fri:'ask',shop:'off',pay:'off',out:'ask',me:'off'},
+ ev:[
+ [1,'10:00','歯医者','hosp'],[1,'18:30','家族で夕食','fam',],[2,'13:00','打ち合わせ（駅前）','work',true],[2,'','日用品の買い出し','shop'],
+ [3,'11:00','友だちとランチ','fri'],[4,'09:30','実家の片づけを手伝う','home'],[4,'20:00','映画を見る','me'],
+ [5,'19:00','英会話','les',null,'eng'],[12,'19:00','英会話','les',null,'eng'],[19,'19:00','英会話','les',null,'eng'],
+ [6,'14:00','資料の締め切り','work'],[7,'13:00','美術館','out',false],[8,'','温泉に一泊','out'],[9,'15:00','市役所で書類を受け取る','pay'],[10,'10:00','健康診断','hosp',true],[13,'12:00','父の誕生日会','home'],[15,'17:00','洋服を見に行く','shop']
+ ].map(([n,t,title,cat,pick=null,ser=''],i)=>({id:'e'+i,date:day(n),t,title,cat,pick,ser}))});
+let S=fresh(),back=null,timer,seq=100;
+const val=e=>S.rule[e.cat]==='off'?false:e.pick!==null?e.pick:S.rule[e.cat]==='on'?true:null;
+const sorted=()=>[...S.ev].sort((a,b)=>(a.date+a.t).localeCompare(b.date+b.t));
+const waiting=()=>{const seen=new Set;return sorted().filter(e=>val(e)===null&&(!e.ser||!seen.has(e.ser)&&seen.add(e.ser)))};
+const LEAD={3:'3日前',7:'1週間前',14:'2週間前',30:'1か月前'},AGAIN={0:'なし',1:'前日',2:'2日前',3:'3日前'};
+const opts=(o,v)=>Object.entries(o).map(([d,t])=>`<option value="${d}"${+d===v?' selected':''}>${t}</option>`).join('');
+const cat=k=>`<span class="c" style="--k:${cats[k][1]}">${cats[k][0]}</span>`;
+const byDay=(list,row)=>{let d='';return list.map(e=>(e.date!==d?`<h3>${near(d=e.date)}${show(d)}</h3>`:'')+row(e)).join('')};
+const sw=(k,on,name,a='共有中',b='共有しない')=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${name}" data-k="${k}"><i></i>${on?a:b}</button>`;
+const why=e=>e.pick===null&&val(e)?'すべて共有のカレンダー':'';
+const views={
+pick(){const w=waiting(),ids=new Set(w.map(e=>e.id)),only=S.only&&w.length,l=only?w:sorted().filter(e=>S.rule[e.cat]!=='off'&&(val(e)!==null||ids.has(e.id)));
+ return `<div class="top"><h1>これからの予定</h1><p>選んだカレンダーの予定だけが、日付順に並びます。</p></div>
+ <div class="ask"><p>${w.length?`<b>黄色の${w.length}件</b>は、共有するかまだ決めていません。決めるまで共有されません。`:'<b>すべて決め終わりました。</b>新しく書いた予定は、黄色で出ます。'}</p>${w.length?`<button data-k="only" aria-pressed="${!!only}">${only?'すべて見る':'黄色だけ見る'}</button>`:''}</div>`+
+ byDay(l,e=>{if(!ids.has(e.id))return `<div class="row"><time>${e.t||'終日'}</time><div><div class="t">${esc(e.title)}</div><div class="m">${cat(e.cat)}<span>${why(e)}</span></div></div>${sw('s:'+e.id,val(e),esc(e.title)+'を共有')}</div>`;
+ const n=e.ser?S.ev.filter(x=>x.ser===e.ser&&val(x)===null).length:1;
+ return `<div class="row yet"><time>${e.t||'終日'}</time><div><div class="t">${esc(e.title)}</div><div class="m">${cat(e.cat)}${n>1?`<span>くり返し${n}回分をまとめて</span>`:''}</div></div><div class="two"><button data-k="n:${e.id}">共有しない</button><button class="y" data-k="y:${e.id}">共有する</button></div></div>`})},
+shared(){const l=sorted().filter(e=>val(e)===true);
+ return `<div class="top"><h1>共有中の予定 ${l.length}件</h1><p>共有相手に見えるのは、この予定名と日時だけです。</p></div>`+(byDay(l,e=>`<div class="row ${S.hot===e.id?'hot':''}"><time>${e.t||'終日'}</time><div class="t">${esc(e.title)}</div>${sw('s:'+e.id,true,esc(e.title)+'を共有')}</div>`)||'<p class="none">共有している予定はありません。</p>')},
+rule(){const on=Object.keys(cats).filter(k=>S.rule[k]!=='off').length;
+ return `<div class="top"><h1 style="font-size:24px">カレンダーごとの共有</h1><p>「共有しない」の予定は、一覧にも出ません。</p></div>`+
+ '<div>'+key()+Object.keys(cats).map(k=>`<div class="rule">${cat(k)}${three(k,cats[k][0],S.rule[k])}</div>`).join('')+'</div>'+
+ (S.first?`<div class="go"><button data-k="start"${on?'':' disabled'}>${on?'この設定で始める':'共有するカレンダーを選んでください'}</button></div>`:'')+(S.first?'': `<div class="ntf"><div><div class="t">選び忘れのお知らせ</div><div class="m" style="color:inherit">共有するか決めていない予定だけ、${LEAD[S.lead]}${S.again?'と'+AGAIN[S.again]:''}に届きます</div>${S.ntf?`<label>1回目<select id="lead">${opts(LEAD,S.lead)}</select></label><label>2回目<select id="again">${opts(Object.fromEntries(Object.entries(AGAIN).filter(([d])=>+d<S.lead)),S.again)}</select></label><label>時刻<select id="at">${['08:00','12:00','18:00','20:00','21:00'].map(t=>`<option${t===S.at?' selected':''}>${t}</option>`).join('')}</select></label>`:''}</div>${sw('ntf',S.ntf,'選び忘れのお知らせ','オン','オフ')}</div>`)}};
+const draw=top=>{const k=document.activeElement?.dataset?.k,m=$('main'),y=m.scrollTop;
+ m.innerHTML=views[S.tab]();m.scrollTop=top?0:y;$('nav').hidden=S.first;
+ const n=waiting().length;
+ $('nav').innerHTML=[['pick','予定'],['shared','共有中'],['rule','カレンダー']].map(([t,l])=>`<button data-k="t:${t}"${t===S.tab?' aria-current="page"':''}>${l}${t==='pick'&&n?`<b>${n}</b>`:''}</button>`).join('');
+ if(k)document.querySelector(`[data-k="${k}"]`)?.focus({preventScroll:true})};
+const say=(msg,undo)=>{clearTimeout(timer);back=undo||null;$('toast').firstElementChild.textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,6000)};
+const go=t=>{S.tab=t;S.hot='';draw(true)};
+$('app').addEventListener('click',b=>{const el=b.target.closest('[data-k]');if(!el)return;
+ const [a,x,r]=el.dataset.k.split(':'),old=JSON.stringify(S),e=S.ev.find(v=>v.id===x);
+ if(a==='t')return go(x);
+ S.hot='';
+ if(a==='y'||a==='n'){const g=e.ser?S.ev.filter(v=>v.ser===e.ser&&val(v)===null):[e];g.forEach(v=>v.pick=a==='y');draw();say(`「${e.title}」${g.length>1?g.length+'回分':''}を${a==='y'?'共有しました':'共有しないにしました'}`,old)}
+ if(a==='s'){e.pick=!val(e);draw();say(`「${e.title}」${e.pick?'を共有しました':'の共有をやめました'}`,old)}
+ if(a==='r'){const n=S.ev.filter(v=>v.cat===x&&val(v)===true).length;S.rule[x]=r;draw();if(!S.first)say(`「${cats[x][0]}」は「${RULE[r]}」にしました${r==='off'&&n?`。共有中の${n}件も共有先から消えます`:''}`,old)}
+ if(a==='start'){S.first=false;return go('pick')}
+ if(a==='only'){S.only=!S.only;draw(true)}
+ if(a==='ntf'){S.ntf=!S.ntf;draw()}});
+$('main').addEventListener('change',e=>{if(e.target.id==='at')S.at=e.target.value;const f=e.target.id;if(f==='lead'||f==='again'){S[f]=+e.target.value;if(S.again>=S.lead)S.again=2;draw();$(f).focus({preventScroll:true})}});
+$('undo').onclick=()=>{if(back){const t=S.tab;S=JSON.parse(back);S.tab=t;draw()}$('toast').hidden=true};
+$('note').onclick=()=>{$('note').hidden=true;S.only=true;go('pick')};
+$('try').onclick=()=>{$('toast').hidden=$('note').hidden=true;$('menu').showModal()};
+for(const d of[$('menu'),$('add')])d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()});
+$('f-cat').innerHTML=Object.entries(cats).map(([k,c])=>`<option value="${k}">${c[0]}</option>`).join('');
+$('menu').addEventListener('click',b=>{const d=b.target.closest('[data-d]')?.dataset.d;if(!d)return;$('menu').close();
+ if(S.first&&d!=='close'&&d!=='reset'){S.first=false;S.tab='pick';draw(true)}
+ const old=JSON.stringify(S),l=sorted().filter(e=>val(e)===true);
+ if(d==='add'){$('f-title').value='美容院';$('f-cat').value='fri';$('f-date').value=day(2);$('f-date').min=day(0);$('f-time').value='16:00';$('add').showModal()}
+ if(d==='reset'){S=fresh();draw(true);say('最初の画面に戻しました')}
+ if(d==='move'){const e=l.find(v=>v.t&&v.t<'22');if(!e)return say('時間の決まった共有中の予定がありません');
+  const o=e.t;e.t=String(+o.slice(0,2)+1).padStart(2,'0')+o.slice(2);S.tab='shared';S.hot=e.id;draw(true);document.querySelector('.hot')?.scrollIntoView({block:'center'});say(`「${e.title}」が${o}から${e.t}に、共有先でも変わりました`,old)}
+ if(d==='del'){const e=l[0];if(!e)return say('共有中の予定がありません');S.ev=S.ev.filter(v=>v!==e);S.tab='shared';S.hot='';draw(true);say(`「${e.title}」が共有先からも消えました`,old)}
+ if(d==='note'){const n=waiting().filter(e=>e.date<=day(S.lead)).length;if(!S.ntf)return say('お知らせがオフなので届きません');if(!n)return say('近い予定はすべて決まっているので、お知らせは届きません');
+  $('note').querySelector('b').textContent=`もうすぐの予定で、共有するか決めていないものが${n}件あります`;$('note').hidden=false}});
+$('f-no').onclick=()=>$('add').close();
+$('form').onsubmit=b=>{b.preventDefault();const title=$('f-title').value.trim();if(!title)return;const old=JSON.stringify(S);
+ const e={id:'n'+Date.now()+seq++,date:$('f-date').value,t:$('f-time').value,title,cat:$('f-cat').value,pick:null,ser:''};S.ev.push(e);$('add').close();
+ const v=val(e);S.only=false;go(v?'shared':'pick');if(v){S.hot=e.id;draw()}document.querySelector(v?'.hot':`[data-k="${v===null?'y':'s'}:${e.id}"]`)?.scrollIntoView({block:'center'});
+ say(v===null?`「${title}」が黄色で入りました。共有するか決めてください`:v?`「${title}」は、すべて共有のカレンダーなので共有されました`:`「${title}」は、共有しないカレンダーの予定なので、一覧にも出ません`,old)};
+const h=window.claude?.hot;h?.snapshot?.(()=>S);
+const start=d=>{if(d?.ev&&d.rule)S={...fresh(),...d};draw()};
+draw();if(h?.ready)h.ready(start);else if(h?.data)start(h.data);
+}
+</script></body></html>

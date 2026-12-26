@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>共有えらび</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191813);--ink:light-dark(#1f1d16,#f4f1e6);--sub:light-dark(#625e50,#b5b09f);--line:light-dark(#e4e1d6,#37352b);--sun:light-dark(#ffd84d,#6e5800);--card:light-dark(#fff,#24220f);--on:light-dark(#1d4ed8,#8fb0ff);--onink:light-dark(#fff,#10193a);--off:light-dark(#8b8778,#7d7969);--out:light-dark(#ece9de,#0e0d0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--out);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New","Noto Sans JP","Hiragino Sans",sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+#app{position:relative;height:100%;max-width:480px;margin:auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:32px}
+h1{font-size:26px;font-weight:900;line-height:1.2}
+.top{padding:18px 16px 14px}.top p{color:var(--sub);font-size:14px;margin-top:4px}
+.ask{display:flex;align-items:center;gap:12px;padding:4px 16px 10px;font-size:14px}.ask p{flex:1}.ask b{background:var(--sun);border-radius:4px;padding:1px 5px}
+.ask button{flex:none;border:1px solid var(--off);border-radius:22px;padding:0 14px;font-weight:700}.ask [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.yet{background:var(--sun);--sub:var(--ink)}.yet .two{grid-column:1/-1;margin-top:2px}.yet .two button{background:var(--card)}.yet .two .y{background:var(--on)}
+.t{font-weight:700;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.m{font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:0 10px;align-items:center}
+.c{display:inline-flex;align-items:center;gap:6px}.c::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--k)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.two button{border-radius:10px;font-weight:700;border:2px solid var(--on);color:var(--on);min-height:48px}
+.two .y{background:var(--on);color:var(--onink)}
+h3{font-size:15px;font-weight:700;padding:20px 16px 4px}
+.row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+.row time{font-size:14px;font-variant-numeric:tabular-nums;line-height:1.3}
+.hot{background:light-dark(#fff3bf,#3a3110)}
+.sw{width:76px;display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.2;color:var(--sub);padding:4px 0}
+.sw i{width:50px;height:28px;border-radius:14px;background:var(--off);position:relative;transition:background .15s}
+.sw i::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
+.sw[aria-checked=true]{color:var(--on);font-weight:700}.sw[aria-checked=true] i{background:var(--on)}.sw[aria-checked=true] i::after{left:25px}
+.rule{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 16px;border-bottom:1px solid var(--line)}
+.rule .c{font-weight:700;font-size:17px;line-height:1.3;display:flex;gap:8px;overflow-wrap:anywhere}.rule .c::before{width:16px;height:16px;border-radius:5px;flex:none}
+.tri{display:flex;gap:10px;flex:none}.tri button{width:50px;height:50px;padding:0;border-radius:50%;border:2px solid light-dark(#d5d1c4,#55513f);color:light-dark(#8f8b7c,#a29d8b);display:grid;place-content:center}
+.rule svg,.key svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.rule svg.l{width:29px;height:29px;stroke-width:2.6}
+.q-off{--q:#d8483b;--p:#fff}.q-ask{--q:#ffc91f;--p:#1f1d16}.q-on{--q:#1d5fe0;--p:#fff}
+.tri [aria-pressed=true],.key i{background:var(--q);border-color:var(--q);color:var(--p)}
+.key{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px clamp(6px,2.5vw,12px);padding:8px 16px 12px;font-size:clamp(13px,3.7vw,14px);font-weight:700;border-bottom:1px solid var(--line)}
+.key span{display:flex;align-items:center;gap:5px}.key i{width:26px;height:26px;border-radius:50%;display:grid;place-content:center}.key svg{width:14px;height:14px;stroke-width:4}.key svg.l{width:18px;height:18px;stroke-width:3}
+.go{position:sticky;bottom:-32px;margin-bottom:-32px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);box-shadow:0 -4px 16px #0002}.go button{width:100%;min-height:52px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px}.go button:disabled{background:var(--off);color:#fff}
+.ntf{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px;background:var(--sun)}
+.ntf label{min-width:0;font-size:14px;display:flex;align-items:center;gap:8px;margin-top:6px}
+.ntf .sw,.ntf .sw[aria-checked=true]{color:var(--ink)}
+input,select{background:var(--bg);border:1px solid var(--off);border-radius:10px;min-height:46px;padding:0 12px;width:100%}
+.ntf select{width:auto}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{min-height:58px;font-size:14px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:6px}
+nav [aria-current]{color:var(--ink);font-weight:900;box-shadow:inset 0 3px var(--ink)}
+nav button:focus-visible{outline-offset:-4px}
+nav b{background:var(--sun);color:var(--ink);border-radius:11px;min-width:22px;padding:0 6px;font-size:13px;line-height:22px}
+#toast{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));background:light-dark(#1f1d16,#f4f1e6);color:light-dark(#fff,#1f1d16);border-radius:12px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;min-height:56px}
+#toast button{font-weight:700;padding:0 12px;flex:none;color:light-dark(#ffd84d,#1d4ed8)}
+[hidden]{display:none!important}
+.none{padding:24px 16px;color:var(--sub)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 8px 4px 16px;border-bottom:1px solid var(--line);font-size:14px;color:var(--sub)}
+#head button{font-weight:700;padding:0 14px;color:var(--ink);flex:none}
+.warn{margin:12px 16px;padding:12px 14px;border:2px solid light-dark(#b3261e,#ff9d94);border-radius:12px;font-size:14px}
+.arr{padding:20px 16px}.arr li{padding:10px 0;border-bottom:1px solid var(--line)}
+.arr p{font-size:14px;color:var(--sub);margin-top:4px}
+.big{width:100%;min-height:50px;border-radius:10px;border:2px solid var(--on);color:var(--on);font-weight:700;margin-top:14px}
+#wait{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;text-align:center;padding:24px;gap:6px}
+.new{background:var(--sun);color:var(--ink);border-radius:4px;padding:0 6px}
+</style></head><body>
+<div id="app">
+<div id="head"><span id="state" role="status">読み込んでいます</span><button id="reload">更新</button></div>
+<main id="main" tabindex="-1"></main>
+<div id="toast" role="status" hidden><span></span><button id="undo">元に戻す</button></div>
+<nav id="nav" aria-label="画面の切り替え" hidden></nav>
+<div id="wait"><b>予定を読み込んでいます</b><span>10秒ほどかかることがあります</span></div>
+</div>
+<script>
+{
+'use strict';
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const call=(fn,...a)=>new Promise((ok,ng)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ng)[fn](...a));
+const RULE={off:'共有しない',ask:'1件ずつ選ぶ',on:'すべて共有'};
+const ICON={off:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>',ask:'<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /> <path d="M13 6h8" /> <path d="M13 12h8" /> <path d="M13 18h8" /></svg>',on:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg>'};
+const key=()=>`<div class="key">${Object.keys(RULE).map(q=>`<span class="q-${q}"><i>${ICON[q]}</i>${RULE[q]}</span>`).join('')}</div>`;
+const three=(k,name,now)=>`<div class="tri" role="group" aria-label="${name}">${Object.keys(RULE).map(q=>`<button class="q-${q}" data-k="r:${k}:${q}" aria-pressed="${now===q}" aria-label="${RULE[q]}" title="${RULE[q]}">${ICON[q]}</button>`).join('')}</div>`;
+const LEAD={3:'3日前',7:'1週間前',14:'2週間前',30:'1か月前'},AGAIN={0:'なし',1:'前日',2:'2日前',3:'3日前'};
+const TIMES=['08:00','12:00','18:00','20:00','21:00'];
+let S=null,tab='pick',only=false,back=null,timer,syncTimer,saving=Promise.resolve(),pending=0,rev=0;
+const plus=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const md=d=>`${+d.slice(5,7)}月${+d.slice(8)}日`;
+const show=d=>`${md(d)}（${'日月火水木金土'[new Date(d+'T00:00:00Z').getUTCDay()]}）`;
+const near=d=>d===S.today?'今日　':d===plus(S.today,1)?'明日　':'';
+const calOf=k=>S.cals.find(c=>c.k===k)||{name:'',color:'#68707a',rule:'off'};
+const val=e=>{const r=calOf(e.cal).rule;return r==='off'?false:e.pick!==null?e.pick:e.series!==null?e.series:r==='on'?true:null};
+const live=()=>S.events.filter(e=>calOf(e.cal).rule!=='off').sort((a,b)=>(a.date+a.t).localeCompare(b.date+b.t));
+const group=e=>e.sk?S.events.filter(x=>x.sk===e.sk&&val(x)===null):[e];
+const waiting=()=>{const seen=new Set;return live().filter(e=>val(e)===null&&(!e.sk||!seen.has(e.sk)&&seen.add(e.sk)))};
+const tag=k=>{const c=calOf(k);return `<span class="c" style="--k:${/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#68707a'}">${esc(c.name)}</span>`};
+const byDay=(l,row)=>{let d='';return l.map(e=>(e.date!==d?`<h3>${near(d=e.date)}${show(d)}</h3>`:'')+row(e)).join('')};
+const when=e=>`<time>${e.t||'終日'}${e.last>e.date?`<br>〜${+e.last.slice(5,7)}/${+e.last.slice(8)}`:''}</time>`;
+const sw=(k,on,name,a='共有中',b='共有しない')=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${name}" data-k="${k}"><i></i>${on?a:b}</button>`;
+const opts=(o,v)=>Object.entries(o).map(([d,t])=>`<option value="${d}"${String(d)===String(v)?' selected':''}>${t}</option>`).join('');
+const views={
+pick(){const w=waiting(),ids=new Set(w.map(e=>e.k)),f=only&&w.length,l=f?w:live().filter(e=>val(e)!==null||ids.has(e.k));
+ return `<div class="top"><h1>これからの予定</h1><p>選んだカレンダーの予定だけが、日付順に並びます。</p></div>
+ <div class="ask"><p>${w.length?`<b>黄色の${w.length}件</b>は、共有するかまだ決めていません。決めるまで共有されません。`:'<b>すべて決め終わりました。</b>新しく書いた予定は、黄色で出ます。'}</p>${w.length?`<button data-k="only" aria-pressed="${!!f}">${f?'すべて見る':'黄色だけ見る'}</button>`:''}</div>`+
+ (byDay(l,e=>{if(!ids.has(e.k))return `<div class="row">${when(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}${e.pick===null&&e.series===null?'<span>すべて共有のカレンダー</span>':''}</div></div>${sw('s:'+e.k,val(e),esc(e.title)+'を共有')}</div>`;
+ const n=group(e).length;
+ return `<div class="row yet">${when(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}${e.sk?`<span>くり返しの予定をまとめて（1年以内に${n}回）</span>`:''}</div></div><div class="two"><button data-k="n:${e.k}">共有しない</button><button class="y" data-k="y:${e.k}">共有する</button></div></div>`})||'<p class="none">これからの予定はありません。</p>')},
+shared(){const l=live().filter(e=>val(e)===true);
+ return `<div class="top"><h1>共有中の予定 ${l.length}件</h1><p>共有相手に見えるのは、この予定名と日時だけです。</p></div>`+(byDay(l,e=>`<div class="row">${when(e)}<div class="t">${esc(e.title)}</div>${sw('s:'+e.k,true,esc(e.title)+'を共有')}</div>`)||'<p class="none">共有している予定はありません。</p>')},
+rule(){const on=S.cals.filter(c=>c.rule!=='off').length,n=S.notice;
+ return `<div class="top"><h1>カレンダーごとの共有</h1><p>「共有しない」の予定は、一覧にも出ません。</p></div>`+
+ '<div>'+key()+S.cals.map(c=>`<div class="rule"><div>${tag(c.k)}${c.isNew&&!S.first||c.failed?`<div class="m">${c.isNew&&!S.first?'<span class="new">新しいカレンダー</span>':''}${c.failed?'<span>今は読み込めません</span>':''}</div>`:''}</div>${three(c.k,esc(c.name),c.rule)}</div>`).join('')+'</div>'+
+ (S.first?`<div class="go"><button data-k="start"${on?'':' disabled'}>${on?'この設定で始める':'共有するカレンダーを選んでください'}</button></div>`:
+ `<div class="ntf"><div><div class="t">選び忘れのお知らせ</div><div class="m" style="color:inherit">共有するか決めていない予定だけ、${LEAD[n.lead]}${n.again?'と'+AGAIN[n.again]:''}にメールで届きます</div>${n.on?`<label>1回目<select id="lead">${opts(LEAD,n.lead)}</select></label><label>2回目<select id="again">${opts(Object.fromEntries(Object.entries(AGAIN).filter(([d])=>+d<n.lead)),n.again)}</select></label><label>時刻<select id="at">${opts(Object.fromEntries(TIMES.map(t=>[t,t])),n.at)}</select></label>`:''}</div>${sw('ntf',n.on,'選び忘れのお知らせ','オン','オフ')}</div>
+ <div class="arr"><div class="t">Googleに届いている最新の予定</div><p>カレンダーのアプリで書いた予定がここに出ていれば、Googleまで届いています。出ていないときは、保存先のカレンダーを確かめて、少し待ってから「更新」を押してください。</p><ul>${S.arrived.map(e=>`<li><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}<span>${md(e.date)}の予定</span><span>${esc(e.at)}に届いた</span></div></li>`).join('')||'<li>まだありません</li>'}</ul><button class="big" data-k="mail">お知らせのメールを試しに送る</button></div>`)}};
+const draw=top=>{if(!S)return;if(S.first)tab='rule';const k=document.activeElement?.dataset?.k,m=$('main'),y=m.scrollTop;
+ m.innerHTML=(S.lastError?`<div class="warn">自動の更新が止まっています。「更新」を押しても直らないときは、この文を知らせてください。<br>${esc(S.lastError)}</div>`:'')+views[tab]();m.scrollTop=top?0:y;
+ const n=waiting().length,c=S.cals.filter(x=>x.isNew).length;$('nav').hidden=S.first;
+ $('nav').innerHTML=[['pick','予定',n],['shared','共有中',0],['rule','カレンダー',c]].map(([t,l,b])=>`<button data-k="t:${t}"${t===tab?' aria-current="page"':''}>${l}${b?`<b>${b}</b>`:''}</button>`).join('');
+ if(k)document.querySelector(`[data-k="${k}"]`)?.focus({preventScroll:true})};
+const say=(msg,undo)=>{clearTimeout(timer);back=undo||null;$('toast').firstElementChild.textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,6000)};
+const state=t=>$('state').textContent=t;
+const fail=async e=>{state('保存できませんでした');await refresh(true);say('保存できなかったので、元の状態に戻しました。通信を確かめて、もう一度お試しください。');console.error(e)};
+// 保存は順番に送り、終わったら共有先へまとめて反映する
+const save=(fn,...a)=>{pending++;rev++;clearTimeout(syncTimer);state('保存しています');
+ return saving=saving.then(()=>call(fn,...a)).then(()=>{if(!--pending)syncTimer=setTimeout(sync,800)},e=>{pending--;return fail(e)})};
+const sync=async()=>{const r=rev;state('共有先に反映しています');
+ try{const x=await call('syncNow');if(r===rev)state(x.left?`残り${x.left}件は自動で反映します`:`${x.at} 共有先に反映しました`)}
+ catch(e){if(r===rev)state('反映できませんでした。自動でやり直します');console.error(e)}};
+const refresh=async quiet=>{if(pending)await saving;const r=rev;$('reload').disabled=true;if(!quiet)state('読み込んでいます');
+ try{const n=await call('getState');if(r===rev||!S){S=n;if(!S.first)S.events.forEach(e=>e.t=e.t||'');draw();if(!quiet)state(`${S.now} に更新`)}$('wait').hidden=true;return true}
+ catch(e){console.error(e);if(!S)$('wait').innerHTML='<b>読み込めませんでした</b><span>通信を確かめて、「更新」を押してください</span>';state('読み込めませんでした');return false}
+ finally{$('reload').disabled=false}};
+const snap=()=>JSON.stringify({p:S.events.map(e=>[e.k,e.pick,e.series]),r:S.cals.map(c=>[c.k,c.rule])});
+$('app').addEventListener('click',async ev=>{const el=ev.target.closest('[data-k]');if(!el||el.disabled)return;
+ const [a,x,q]=el.dataset.k.split(':'),e=S.events.find(v=>v.k===x),c=S.cals.find(v=>v.k===x);
+ if(a==='t'){const leave=tab==='rule'&&x!=='rule'&&S.cals.filter(v=>v.isNew);tab=x;if(leave&&leave.length){const r={};leave.forEach(v=>{v.isNew=false;r[v.k]=v.rule});save('saveRules',r)}return draw(true)}
+ if(a==='only'){only=!only;return draw(true)}
+ if(a==='start'){el.disabled=true;el.textContent='準備しています';state('準備しています');
+  try{await call('start',Object.fromEntries(S.cals.map(v=>[v.k,v.rule])));tab='pick';S.first=false;await refresh();draw(true);sync()}
+  catch(err){console.error(err);draw();state('準備できませんでした');say('準備できませんでした。もう一度押してください。')}return}
+ if(a==='mail'){el.disabled=true;try{await call('testNotice');say('メールを送りました。スマホの通知に出るか見てください。')}catch(err){console.error(err);say('メールを送れませんでした。')}el.disabled=false;return}
+ if(a==='ntf'){S.notice.on=!S.notice.on;draw();return save('saveNotice',S.notice)}
+ const old=snap();
+ if(a==='y'||a==='n'){const v=a==='y';if(e.sk){S.events.filter(z=>z.sk===e.sk).forEach(z=>z.series=v);save('saveChoices',[{k:'s:'+e.sk,v,date:e.date}])}else{e.pick=v;save('saveChoices',[{k:'e:'+e.k,v,date:e.date}])}
+  draw();say(`「${e.title}」${e.sk?'をくり返しぜんぶ':'を'}${v?'共有しました':'共有しないにしました'}`,old)}
+ if(a==='s'){const v=!val(e);e.pick=v;save('saveChoices',[{k:'e:'+e.k,v,date:e.date}]);draw();say(`「${e.title}」${v?'を共有しました':'の共有をやめました'}`,old)}
+ if(a==='r'){if(c.rule===q)return;const n=S.events.filter(v=>v.cal===x&&val(v)===true).length,was=c.rule;c.rule=q;c.isNew=false;draw();
+  if(S.first)return;
+  save('saveRules',{[x]:c.rule});
+  if(was==='off')saving.then(()=>refresh(true));
+  say(`「${c.name}」は「${RULE[q]}」にしました${q==='off'&&n?`。共有中の${n}件も共有先から消えます`:''}`,old)}});
+$('main').addEventListener('change',ev=>{const f=ev.target.id,v=ev.target.value;if(!['lead','again','at'].includes(f))return;
+ S.notice[f]=f==='at'?v:+v;if(S.notice.again>=S.notice.lead)S.notice.again=2;draw();$(f).focus({preventScroll:true});save('saveNotice',S.notice)});
+$('undo').onclick=()=>{$('toast').hidden=true;if(!back)return;const o=JSON.parse(back),p=new Map(o.p.map(v=>[v[0],v])),list=[],done=new Set,rules={};
+ S.events.forEach(e=>{const v=p.get(e.k);if(!v)return;if(v[1]!==e.pick){e.pick=v[1];list.push({k:'e:'+e.k,v:v[1],date:e.date})}
+  if(v[2]!==e.series){e.series=v[2];if(!done.has(e.sk)){done.add(e.sk);list.push({k:'s:'+e.sk,v:v[2],date:e.date})}}});
+ o.r.forEach(([k,r])=>{const c=S.cals.find(v=>v.k===k);if(c&&c.rule!==r){c.rule=r;rules[k]=r}});
+ if(list.length)save('saveChoices',list);if(Object.keys(rules).length)save('saveRules',rules);draw()};
+$('reload').onclick=async()=>{if(await refresh()&&!S.first)sync()};
+// アプリに戻ってきたとき、時間がたっていれば読み直す
+let seen=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden)seen=Date.now();else if(S&&!S.first&&Date.now()-seen>60000)refresh()});
+refresh().then(ok=>{if(ok&&!S.first)sync()});
+}
+</script></body></html>
