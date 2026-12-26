@@ -1,5 +1,5 @@
 {
-  "name": "kyoyu-erabi",
+  "name": "calendar-share-picker",
   "private": true,
   "scripts": { "test": "node test/run.cjs" }
 }

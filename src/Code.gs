@@ -1,5 +1,5 @@
 /**
- * 共有えらび
+ * ここだけ共有
  * 自分のGoogleカレンダーの予定から、選んだものだけを共有用カレンダーへ写します。
  * 写すのは予定名と日時だけです。元の予定は変更しません。
  */
@@ -15,7 +15,7 @@ const NO_TITLE = '（タイトルなし）';
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('共有えらび')
+    .setTitle('ここだけ共有')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -75,7 +75,7 @@ function start(rules) {
   return locked_(function () {
     const s = load_();
     if (!s.sharedId || !sharedExists_(s.sharedId)) {
-      const cal = Calendar.Calendars.insert({ summary: CONFIG.sharedName, timeZone: tz_(), description: '「共有えらび」で選んだ予定が自動で入ります。' });
+      const cal = Calendar.Calendars.insert({ summary: CONFIG.sharedName, timeZone: tz_(), description: '「ここだけ共有」で選んだ予定が自動で入ります。' });
       props_().setProperty('sharedId', cal.id);
     }
     saveRules_(rules);
@@ -171,8 +171,8 @@ function notify_() {
 
 function sendMail_(subject, lines) {
   const url = ScriptApp.getService().getUrl();
-  MailApp.sendEmail(Calendar.Calendars.get('primary').id, '【共有えらび】' + subject,
-    lines.join('\n') + (url ? '\n\n共有えらびを開く\n' + url : ''), { name: '共有えらび' });
+  MailApp.sendEmail(Calendar.Calendars.get('primary').id, '【ここだけ共有】' + subject,
+    lines.join('\n') + (url ? '\n\nここだけ共有を開く\n' + url : ''), { name: 'ここだけ共有' });
 }
 
 /* ---------- 共有用カレンダーへ写す ---------- */
