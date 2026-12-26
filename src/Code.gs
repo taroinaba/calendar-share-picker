@@ -1,5 +1,5 @@
 /**
- * ここだけ共有
+ * 共有する予定の選択（予定シェア）
  * 自分のGoogleカレンダーの予定から、選んだものだけを共有用カレンダーへ写します。
  * 写すのは予定名と日時だけです。元の予定は変更しません。
  */
@@ -15,7 +15,7 @@ const NO_TITLE = '（タイトルなし）';
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('ここだけ共有')
+    .setTitle('予定シェア') // ホーム画面に追加したときの名前になる
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -75,7 +75,7 @@ function start(rules) {
   return locked_(function () {
     const s = load_();
     if (!s.sharedId || !sharedExists_(s.sharedId)) {
-      const cal = Calendar.Calendars.insert({ summary: CONFIG.sharedName, timeZone: tz_(), description: '「ここだけ共有」で選んだ予定が自動で入ります。' });
+      const cal = Calendar.Calendars.insert({ summary: CONFIG.sharedName, timeZone: tz_(), description: '「予定シェア」で選んだ予定が自動で入ります。' });
       props_().setProperty('sharedId', cal.id);
     }
     saveRules_(rules);
@@ -171,8 +171,8 @@ function notify_() {
 
 function sendMail_(subject, lines) {
   const url = ScriptApp.getService().getUrl();
-  MailApp.sendEmail(Calendar.Calendars.get('primary').id, '【ここだけ共有】' + subject,
-    lines.join('\n') + (url ? '\n\nここだけ共有を開く\n' + url : ''), { name: 'ここだけ共有' });
+  MailApp.sendEmail(Calendar.Calendars.get('primary').id, '【予定シェア】' + subject,
+    lines.join('\n') + (url ? '\n\n予定シェアを開く\n' + url : ''), { name: '予定シェア' });
 }
 
 /* ---------- 共有用カレンダーへ写す ---------- */
