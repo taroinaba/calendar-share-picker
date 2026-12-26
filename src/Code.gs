@@ -21,6 +21,18 @@ function doGet() {
 
 /* ---------- 画面から呼ばれるもの ---------- */
 
+/**
+ * 画面からの入り口。値は JSON の文字列で受け渡す。
+ * オブジェクトのまま渡すと、null（まだ決めていない）が途中で消えることがあるため
+ */
+function api(name, argsJson) {
+  const allowed = { getState: getState, start: start, saveRules: saveRules, saveChoices: saveChoices,
+    saveNotice: saveNotice, syncNow: syncNow, testNotice: testNotice };
+  if (!Object.prototype.hasOwnProperty.call(allowed, name)) throw new Error('使えない操作です。');
+  const result = allowed[name].apply(null, JSON.parse(argsJson || '[]'));
+  return JSON.stringify(result === undefined ? null : result);
+}
+
 /** 画面に出すものをまとめて返す */
 function getState() {
   const s = load_();
@@ -83,7 +95,7 @@ function saveChoices(list) {
     const put = {};
     (list || []).forEach(function (c) {
       if (!/^[es]:[0-9a-f]{20}$/.test(c.k)) throw new Error('予定を見つけられませんでした。');
-      if (c.v === null) props_().deleteProperty(c.k);
+      if (c.v !== true && c.v !== false) props_().deleteProperty(c.k);
       else put[c.k] = (c.v ? '1' : '0') + '|' + (/^\d{4}-\d\d-\d\d$/.test(c.date) ? c.date : day_(new Date()));
     });
     if (Object.keys(put).length) props_().setProperties(put, false);

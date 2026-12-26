@@ -27,3 +27,4 @@ ok('過ぎた写しは残る',()=>A(sh().includes('家族で夕食')));
 ok('共有用カレンダーを消したら最初の画面に戻り、作り直せる',()=>{delete g.cals[g.props.sharedId];const x=st();A(x.first);A.throws(()=>g.call('tick'));A(g.props.lastError);g.call('start',{});A.equal(st().first,false);g.call('tick');A(!g.props.lastError);A.equal(g.trig.length,1);A.equal(sh().filter(x=>x==='英会話').length>0,true)});
 ok('不正な選択は保存しない',()=>A.throws(()=>g.call('saveChoices',[{k:'sharedId',v:true}])));
 console.log(n,'passed');
+ok('画面との受け渡しは文字列。null が残る',()=>{const g2=make('2026-12-25T10:00:00+09:00');fill(g2);const S=JSON.parse(g2.call('api','getState','[]'));g2.call('api','start',JSON.stringify([{[S.cals.find(c=>c.name==='友だち').k]:'ask'}]));const t=g2.call('api','getState');A.equal(typeof t,'string');A.strictEqual(JSON.parse(t).events[0].pick,null);A.throws(()=>g2.call('api','tick','[]'));A.throws(()=>g2.call('api','constructor','[]'))});
