@@ -102,12 +102,12 @@ const opts=(o,v)=>Object.entries(o).map(([d,t])=>`<option value="${d}"${String(d
 // 使うカレンダーに予定が1件もないとき、どこを確かめればよいかを出す
 const names=l=>l.map(c=>`「${esc(c.name)}」`).join('');
 const nothing=()=>{const use=S.cals.filter(c=>c.rule!=='off'&&!c.failed),other=S.arrived.filter(e=>calOf(e.cal).rule==='off').slice(0,3);
- return use.length?`<div class="none"><b>${names(use)}に、今日からの予定が見つかりません。</b><p>書いたはずの予定が、別のカレンダーに入っていないか確かめてください。</p>${other.length?`<p>最近の予定は、次のカレンダーに入っています。</p><ul>${other.map(e=>`<li>${esc(e.title)}（${md(e.date)}）… ${tag(e.cal)}</li>`).join('')}</ul>`:''}</div>`:''};
+ return use.length?`<div class="none"><b>${names(use)}に、これからの予定がありません。</b>${other.length?`<p>ほかのカレンダーにある予定</p><ul>${other.map(e=>`<li>${esc(e.title)}（${md(e.date)}）… ${tag(e.cal)}</li>`).join('')}</ul>`:''}</div>`:''};
 const broken=()=>{const l=S.cals.filter(c=>c.failed&&c.rule!=='off');return l.length?`<div class="warn">${names(l)}を読み込めませんでした。「更新」を押しても直らないときは、この画面を送ってください。</div>`:''};
 const views={
 pick(){const w=waiting(),ids=new Set(w.map(e=>e.k)),f=only&&w.length,l=f?w:live().filter(e=>val(e)!==null||ids.has(e.k));
- return `<div class="top"><h1>これからの予定</h1><p>選んだカレンダーの予定だけが、日付順に並びます。</p></div>
- <div class="ask"><p>${w.length?`<b>黄色の${w.length}件</b>は、共有するかまだ決めていません。決めるまで共有されません。`:S.cals.some(c=>c.rule==='ask')?'いま選ぶ予定はありません。「1件ずつ選ぶ」のカレンダーに予定を書くと、ここに黄色で出て、共有するかを選べます。':'「1件ずつ選ぶ」にしたカレンダーがないので、選ぶ予定はありません。変えるときは、右下の「カレンダー」を開きます。'}</p>${w.length?`<button data-k="only" aria-pressed="${!!f}">${f?'すべて見る':'黄色だけ見る'}</button>`:''}</div>`+
+ return `<div class="top"><h1>これからの予定</h1></div>
+ <div class="ask"${l.length?'':' hidden'}><p>${w.length?`<b>黄色の${w.length}件</b>が、まだ決まっていません。`:'いま選ぶ予定はありません。'}</p>${w.length?`<button data-k="only" aria-pressed="${!!f}">${f?'すべて見る':'黄色だけ見る'}</button>`:''}</div>`+
  (byDay(l,e=>{if(!ids.has(e.k))return `<div class="row">${when(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}${e.pick===null&&e.series===null?'<span>すべて共有のカレンダー</span>':''}</div></div>${sw('s:'+e.k,val(e),esc(e.title)+'を共有')}</div>`;
  const n=group(e).length;
  return `<div class="row yet">${when(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}${e.sk?`<span>くり返しの予定をまとめて（1年以内に${n}回）</span>`:''}</div></div><div class="two"><button data-k="n:${e.k}">共有しない</button><button class="y" data-k="y:${e.k}">共有する</button></div></div>`})||nothing())},
