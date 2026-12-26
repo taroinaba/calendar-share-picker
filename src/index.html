@@ -64,6 +64,7 @@ nav b{background:var(--sun);color:var(--ink);border-radius:11px;min-width:22px;p
 .big{width:100%;min-height:50px;border-radius:10px;border:2px solid var(--on);color:var(--on);font-weight:700;margin-top:14px}
 #wait{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;text-align:center;padding:24px;gap:6px}
 .new{background:var(--sun);color:var(--ink);border-radius:4px;padding:0 6px}
+.none p{margin-top:8px}.none ul{margin-top:4px}.none b{color:var(--ink)}
 </style></head><body>
 <div id="app">
 <div id="head"><span id="state" role="status">読み込んでいます</span><button id="reload">更新</button></div>
@@ -98,13 +99,18 @@ const byDay=(l,row)=>{let d='';return l.map(e=>(e.date!==d?`<h3>${near(d=e.date)
 const when=e=>`<time>${e.t||'終日'}${e.last>e.date?`<br>〜${+e.last.slice(5,7)}/${+e.last.slice(8)}`:''}</time>`;
 const sw=(k,on,name,a='共有中',b='共有しない')=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${name}" data-k="${k}"><i></i>${on?a:b}</button>`;
 const opts=(o,v)=>Object.entries(o).map(([d,t])=>`<option value="${d}"${String(d)===String(v)?' selected':''}>${t}</option>`).join('');
+// 使うカレンダーに予定が1件もないとき、どこを確かめればよいかを出す
+const names=l=>l.map(c=>`「${esc(c.name)}」`).join('');
+const nothing=()=>{const use=S.cals.filter(c=>c.rule!=='off'&&!c.failed),other=S.arrived.filter(e=>calOf(e.cal).rule==='off').slice(0,3);
+ return use.length?`<div class="none"><b>${names(use)}に、今日からの予定が見つかりません。</b><p>書いたはずの予定が、別のカレンダーに入っていないか確かめてください。</p>${other.length?`<p>最近の予定は、次のカレンダーに入っています。</p><ul>${other.map(e=>`<li>${esc(e.title)}（${md(e.date)}）… ${tag(e.cal)}</li>`).join('')}</ul>`:''}</div>`:''};
+const broken=()=>{const l=S.cals.filter(c=>c.failed&&c.rule!=='off');return l.length?`<div class="warn">${names(l)}を読み込めませんでした。「更新」を押しても直らないときは、この画面を送ってください。</div>`:''};
 const views={
 pick(){const w=waiting(),ids=new Set(w.map(e=>e.k)),f=only&&w.length,l=f?w:live().filter(e=>val(e)!==null||ids.has(e.k));
  return `<div class="top"><h1>これからの予定</h1><p>選んだカレンダーの予定だけが、日付順に並びます。</p></div>
  <div class="ask"><p>${w.length?`<b>黄色の${w.length}件</b>は、共有するかまだ決めていません。決めるまで共有されません。`:S.cals.some(c=>c.rule==='ask')?'いま選ぶ予定はありません。「1件ずつ選ぶ」のカレンダーに予定を書くと、ここに黄色で出て、共有するかを選べます。':'「1件ずつ選ぶ」にしたカレンダーがないので、選ぶ予定はありません。変えるときは、右下の「カレンダー」を開きます。'}</p>${w.length?`<button data-k="only" aria-pressed="${!!f}">${f?'すべて見る':'黄色だけ見る'}</button>`:''}</div>`+
  (byDay(l,e=>{if(!ids.has(e.k))return `<div class="row">${when(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}${e.pick===null&&e.series===null?'<span>すべて共有のカレンダー</span>':''}</div></div>${sw('s:'+e.k,val(e),esc(e.title)+'を共有')}</div>`;
  const n=group(e).length;
- return `<div class="row yet">${when(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}${e.sk?`<span>くり返しの予定をまとめて（1年以内に${n}回）</span>`:''}</div></div><div class="two"><button data-k="n:${e.k}">共有しない</button><button class="y" data-k="y:${e.k}">共有する</button></div></div>`})||'<p class="none">これからの予定はありません。</p>')},
+ return `<div class="row yet">${when(e)}<div><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}${e.sk?`<span>くり返しの予定をまとめて（1年以内に${n}回）</span>`:''}</div></div><div class="two"><button data-k="n:${e.k}">共有しない</button><button class="y" data-k="y:${e.k}">共有する</button></div></div>`})||nothing())},
 shared(){const l=live().filter(e=>val(e)===true);
  return `<div class="top"><h1>共有中の予定 ${l.length}件</h1><p>共有相手に見えるのは、この予定名と日時だけです。</p></div>`+(byDay(l,e=>`<div class="row">${when(e)}<div class="t">${esc(e.title)}</div>${sw('s:'+e.k,true,esc(e.title)+'を共有')}</div>`)||'<p class="none">共有している予定はありません。</p>')},
 rule(){const on=S.cals.filter(c=>c.rule!=='off').length,n=S.notice;
@@ -114,7 +120,7 @@ rule(){const on=S.cals.filter(c=>c.rule!=='off').length,n=S.notice;
  `<div class="ntf"><div><div class="t">選び忘れのお知らせ</div><div class="m" style="color:inherit">共有するか決めていない予定だけ、${LEAD[n.lead]}${n.again?'と'+AGAIN[n.again]:''}にメールで届きます</div>${n.on?`<label>1回目<select id="lead">${opts(LEAD,n.lead)}</select></label><label>2回目<select id="again">${opts(Object.fromEntries(Object.entries(AGAIN).filter(([d])=>+d<n.lead)),n.again)}</select></label><label>時刻<select id="at">${opts(Object.fromEntries(TIMES.map(t=>[t,t])),n.at)}</select></label>`:''}</div>${sw('ntf',n.on,'選び忘れのお知らせ','オン','オフ')}</div>
  <div class="arr"><div class="t">Googleに届いている最新の予定</div><p>カレンダーのアプリで書いた予定がここに出ていれば、Googleまで届いています。出ていないときは、保存先のカレンダーを確かめて、少し待ってから「更新」を押してください。</p><ul>${S.arrived.map(e=>`<li><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}<span>${md(e.date)}の予定</span><span>${esc(e.at)}に届いた</span></div></li>`).join('')||'<li>まだありません</li>'}</ul><button class="big" data-k="mail">お知らせのメールを試しに送る</button></div>`)}};
 const draw=top=>{if(!S)return;if(S.first)tab='rule';const k=document.activeElement?.dataset?.k,m=$('main'),y=m.scrollTop;
- m.innerHTML=(S.lastError?`<div class="warn">自動の更新が止まっています。「更新」を押しても直らないときは、この文を知らせてください。<br>${esc(S.lastError)}</div>`:'')+views[tab]();m.scrollTop=top?0:y;
+ m.innerHTML=(S.lastError?`<div class="warn">自動の更新が止まっています。「更新」を押しても直らないときは、この文を知らせてください。<br>${esc(S.lastError)}</div>`:'')+broken()+views[tab]();m.scrollTop=top?0:y;
  const n=waiting().length,c=S.cals.filter(x=>x.isNew).length;$('nav').hidden=S.first;
  $('nav').innerHTML=[['pick','予定',n],['shared','共有中',0],['rule','カレンダー',c]].map(([t,l,b])=>`<button data-k="t:${t}"${t===tab?' aria-current="page"':''}>${l}${b?`<b>${b}</b>`:''}</button>`).join('');
  if(k)document.querySelector(`[data-k="${k}"]`)?.focus({preventScroll:true})};
