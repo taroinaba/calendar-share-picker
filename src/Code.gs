@@ -9,19 +9,19 @@ const CONFIG = {
   behindDays: 30,             // 過ぎた予定の変更を何日前まで追いかけるか
   syncMinutes: 15,            // 自動で合わせる間隔（1, 5, 10, 15, 30 のどれか）
   notice: { on: true, lead: 7, again: 2, at: '20:00' }, // お知らせの最初の設定
-  // ホーム画面のアイコン。誰でも開ける画像のURL（.png）。空にすると付けない
-  iconUrl: 'https://raw.githubusercontent.com/taroinaba/calendar-share-picker/main/docs/icon.png'
+  // 通知の受け取りとアイコンのための入口ページ（docs/ を公開したもの）。空にすると通知とアイコンを使わない
+  entryUrl: 'https://taroinaba.github.io/calendar-share-picker/'
 };
 const APP_TAG = 'kyoyu-erabi';
-const NOTICE_TAG = 'kyoyu-erabi-notice';
 const NO_TITLE = '（タイトルなし）';
 
-function doGet() {
+function doGet(e) {
+  registerPush_(e && e.parameter);
   const page = HtmlService.createHtmlOutputFromFile('index')
     .setTitle('予定シェア') // ホーム画面に追加したときの名前になる
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-  if (CONFIG.iconUrl) {
-    try { page.setFaviconUrl(CONFIG.iconUrl); } catch (e) { console.error(e); } // 絵が付かなくても画面は開く
+  if (CONFIG.entryUrl) {
+    try { page.setFaviconUrl(CONFIG.entryUrl + 'icon.png'); } catch (e) { console.error(e); } // 絵が付かなくても画面は開く
   }
   return page;
 }
@@ -73,7 +73,8 @@ function getState() {
       return { k: c.k, name: c.name, color: c.color, rule: ruleOf_(s, c.k), isNew: !s.rules[c.k], n: count[c.k] || 0, failed: !!src.failed[c.k] };
     }),
     events: events, notice: s.notice, arrived: arrived, today: today,
-    now: Utilities.formatDate(new Date(), tz_(), 'HH:mm'), lastError: s.lastError
+    now: Utilities.formatDate(new Date(), tz_(), 'HH:mm'), lastError: s.lastError,
+    push: pushState_(s)
   };
 }
 
@@ -114,7 +115,6 @@ function saveNotice(n) {
   const v = { on: !!n.on, lead: Number(n.lead) || 7, again: Number(n.again) || 0, at: /^\d\d:\d\d$/.test(n.at) ? n.at : '20:00' };
   if (v.again >= v.lead) v.again = 0;
   props_().setProperty('notice', JSON.stringify(v));
-  tryNotify_();
   return v;
 }
 
@@ -122,18 +122,15 @@ function saveNotice(n) {
 function syncNow() {
   return locked_(function () {
     const r = sync_();
-    tryNotify_(r.src);
     delete r.src;
     r.at = Utilities.formatDate(new Date(), tz_(), 'HH:mm');
     return r;
   });
 }
 
-/** お知らせがスマホに出るかを試す。5分後に鳴る予定を入れる */
+/** お知らせがスマホに出るかを試す。通知を送れたら true */
 function testNotice() {
-  const start = new Date(Math.ceil((Date.now() + 5 * 60000) / 60000) * 60000);
-  addNotice_(start, '予定シェア：お知らせのテスト');
-  return Utilities.formatDate(start, tz_(), 'HH:mm');
+  return sendPush_();
 }
 
 /* ---------- 自動で動くもの ---------- */
@@ -161,62 +158,140 @@ function installTrigger_() {
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(CONFIG.syncMinutes).create();
 }
 
-/**
- * 決めていない予定が近づいたら、スマホの通知で知らせる。
- * 自分のメインのカレンダーに短い予定を1つ入れ、その通知をお知らせの代わりにする。
- * 決め終われば、通知の時刻になる前に予定ごと消える
- */
-function notify_(read) {
+/** 決めていない予定が近づいたら、1日1回だけスマホに通知する */
+function notify_(src) {
   const s = load_();
-  const src = read || readSource_(s);
-  if (Object.keys(src.failed).length) return; // 読めないカレンダーがある間は、数が合わないので触らない
   const now = new Date();
   const today = day_(now);
-  const have = Calendar.Events.list('primary', {
-    privateExtendedProperty: 'app=' + NOTICE_TAG, singleEvents: true, maxResults: 50,
-    timeMin: range_().min, timeMax: range_().max
-  }).items || [];
-  // 次にお知らせの時刻が来る日
-  const next = Utilities.formatDate(now, tz_(), 'HH:mm') < s.notice.at ? today : shift_(today, 1);
-  let count = 0;
-  if (s.notice.on && s.sharedId) {
-    const days = [shift_(next, s.notice.lead)];
-    if (s.notice.again) days.push(shift_(next, s.notice.again));
-    count = src.events.filter(function (e) {
-      return days.indexOf(e.day) >= 0 && decide_(s, e) === null;
-    }).length;
+  if (!s.notice.on || !s.sharedId || !s.raw.push || s.raw.noticed === today) return;
+  if (Utilities.formatDate(now, tz_(), 'HH:mm') < s.notice.at) return;
+  const days = [shift_(today, s.notice.lead)];
+  if (s.notice.again) days.push(shift_(today, s.notice.again));
+  const near = src.events.some(function (e) { return days.indexOf(e.day) >= 0 && decide_(s, e) === null; });
+  // 送れなかったときは印を付けず、次の回にやり直す
+  if (near && sendPush_()) props_().setProperty('noticed', today);
+}
+
+/* ---------- スマホの通知（Web Push） ----------
+ * この画面からは通知を受け取れないので、受け取りだけを入口ページ（docs/）が受け持つ。
+ * 送るのは「通知を出す」という合図だけで、予定の中身も件数も送らない。
+ */
+
+/** 画面に出す通知の状態。link は入口ページを開くURL */
+function pushState_(s) {
+  if (!CONFIG.entryUrl) return { status: 'none' };
+  const link = '&u=' + encodeURIComponent(ScriptApp.getService().getUrl());
+  return { status: s.raw.push ? 'on' : s.raw.pushLost ? 'lost' : 'off', link: CONFIG.entryUrl + '#k=' + pushKey_().pub + '&t=' + pushToken_() + link };
+}
+
+/** 入口ページから戻ってきたとき、通知の送り先を覚える。合言葉が違うものは受け付けない */
+function registerPush_(q) {
+  if (!q || !q.push || !q.t || q.t !== props_().getProperty('pushToken')) return;
+  if (q.push.length > 2000 || !PUSH_HOSTS.test(q.push)) return;
+  props_().setProperty('push', q.push);
+  props_().deleteProperty('pushLost');
+  props_().deleteProperty('pushToken');
+}
+// ブラウザ各社の通知サーバーだけを送り先として認める
+const PUSH_HOSTS = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\/[\w\-.~:\/?=&%]+$/;
+
+function pushToken_() {
+  let t = props_().getProperty('pushToken');
+  if (!t) props_().setProperty('pushToken', t = Utilities.getUuid());
+  return t;
+}
+
+/** 通知の合図を送る。送り先がもう使えないときは、画面で入れ直しを案内する */
+function sendPush_() {
+  const url = props_().getProperty('push');
+  if (!url) return false;
+  const code = UrlFetchApp.fetch(url, {
+    method: 'post', payload: '', muteHttpExceptions: true,
+    headers: { TTL: '43200', Urgency: 'high', Authorization: vapid_(url) }
+  }).getResponseCode();
+  if (code >= 200 && code < 300) return true;
+  if ([401, 403, 404, 410].indexOf(code) >= 0) {
+    props_().deleteProperty('push');
+    props_().setProperty('pushLost', '1');
   }
-  let kept = false;
-  have.forEach(function (e) {
-    const day = day_(new Date(e.start.dateTime));
-    const at = Utilities.formatDate(new Date(e.start.dateTime), tz_(), 'HH:mm');
-    // 今日もう鳴ったものは、通知が消えないように翌日まで残す
-    if (day === today && new Date(e.start.dateTime) <= now) return;
-    if (!kept && count && day === next && at === s.notice.at && e.summary === noticeTitle_(count)) { kept = true; return; }
-    Calendar.Events.remove('primary', e.id);
+  console.error('通知を送れませんでした: ' + code);
+  return false;
+}
+
+/** 送り主の証明（VAPID, RFC 8292）。12時間だけ有効 */
+function vapid_(url) {
+  const key = pushKey_();
+  const part = function (o) { return b64_(JSON.stringify(o)); };
+  const body = part({ typ: 'JWT', alg: 'ES256' }) + '.' + part({
+    aud: url.match(/^https:\/\/[^\/]+/)[0], exp: Math.floor(Date.now() / 1000) + 43200, sub: CONFIG.entryUrl
   });
-  if (count && !kept) addNotice_(new Date(next + 'T' + s.notice.at + ':00' + Utilities.formatDate(now, tz_(), 'XXX')), noticeTitle_(count));
+  return 'vapid t=' + body + '.' + b64_(ecSign_(body, BigInt('0x' + key.priv))) + ', k=' + key.pub;
 }
 
-/** お知らせの準備に失敗しても、共有や設定の保存は成功のままにする */
-function tryNotify_(src) {
-  try { notify_(src); } catch (e) { console.error(e); }
+/** 通知用の鍵。最初に1回だけ作り、このスクリプトの中にだけ保存する */
+function pushKey_() {
+  const raw = props_().getProperty('pushKey');
+  if (raw) return JSON.parse(raw);
+  const d = random_('key');
+  const q = ecMul_(d, EC.g);
+  const key = { priv: hex_(d), pub: b64_([4].concat(bytes_(q[0]), bytes_(q[1]))) };
+  props_().setProperty('pushKey', JSON.stringify(key));
+  return key;
 }
 
-function noticeTitle_(n) { return '予定シェア：共有するか決めていない予定が' + n + '件'; }
-
-function addNotice_(start, title) {
-  const url = ScriptApp.getService().getUrl();
-  Calendar.Events.insert({
-    summary: title, description: url ? '予定シェアを開く\n' + url : '',
-    start: { dateTime: iso_(start), timeZone: tz_() },
-    end: { dateTime: iso_(new Date(start.getTime() + 10 * 60000)), timeZone: tz_() },
-    visibility: 'private', transparency: 'transparent',
-    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] },
-    extendedProperties: { private: { app: NOTICE_TAG } }
-  }, 'primary');
+function b64_(v) { return Utilities.base64EncodeWebSafe(v).replace(/=+$/, ''); }
+function sha_(text) {
+  return BigInt('0x' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''));
 }
-function iso_(d) { return Utilities.formatDate(d, tz_(), "yyyy-MM-dd'T'HH:mm:ssXXX"); }
+function random_(seed) {
+  let text = seed;
+  for (let i = 0; i < 4; i++) text += Utilities.getUuid(); // 1つで122ビットの乱数
+  return sha_(text) % (EC.n - 1n) + 1n;
+}
+function hex_(n) { return n.toString(16).padStart(64, '0'); }
+/** Apps Script のバイト列は -128〜127 */
+function bytes_(n) {
+  return hex_(n).match(/../g).map(function (h) { const b = parseInt(h, 16); return b > 127 ? b - 256 : b; });
+}
+
+/* 楕円曲線 P-256。Apps Script に ES256 の署名がないため、必要な分だけ持つ */
+const EC = {
+  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
+  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,
+  g: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]
+};
+function mod_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+function inv_(a, m) {
+  let r = mod_(a, m), s = m, x = 1n, y = 0n;
+  while (r > 1n) { const q = s / r; const t = s - q * r; s = r; r = t; const u = y - q * x; y = x; x = u; }
+  return mod_(x, m);
+}
+function ecAdd_(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const p = EC.p;
+  if (a[0] === b[0] && a[1] !== b[1]) return null;
+  const k = a[0] === b[0]
+    ? mod_((3n * a[0] * a[0] - 3n) * inv_(2n * a[1], p), p)
+    : mod_((b[1] - a[1]) * inv_(b[0] - a[0], p), p);
+  const x = mod_(k * k - a[0] - b[0], p);
+  return [x, mod_(k * (a[0] - x) - a[1], p)];
+}
+function ecMul_(k, pt) {
+  let out = null;
+  for (let q = pt; k > 0n; k >>= 1n, q = ecAdd_(q, q)) if (k & 1n) out = ecAdd_(out, q);
+  return out;
+}
+/** SHA-256 で ECDSA 署名し、r と s を並べた64バイトを返す */
+function ecSign_(text, d) {
+  for (;;) {
+    const k = random_(hex_(d) + text);
+    const r = ecMul_(k, EC.g)[0] % EC.n;
+    const s = mod_(inv_(k, EC.n) * (sha_(text) + r * d), EC.n);
+    if (r && s) return bytes_(r).concat(bytes_(s));
+  }
+}
 
 /* ---------- 共有用カレンダーへ写す ---------- */
 
@@ -315,8 +390,6 @@ function readSource_(s) {
     catch (e) { failed[c.k] = true; return; }
     items.forEach(function (v) {
       if (v.status === 'cancelled' || !v.start || !v.end) return;
-      const own = v.extendedProperties && v.extendedProperties.private;
-      if (own && own.app === NOTICE_TAG) return; // お知らせ用の予定は扱わない
       const allDay = !!v.start.date;
       const a = allDay ? null : new Date(v.start.dateTime);
       // 終日の終了日は「翌日」で入っているので1日戻す

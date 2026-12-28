@@ -1,0 +1,17 @@
+{
+  "name": "予定シェア",
+  "short_name": "予定シェア",
+  "description": "カレンダーの予定から、見せたいものだけを選んで共有します",
+  "lang": "ja",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c9e4a8",
+  "theme_color": "#c9e4a8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

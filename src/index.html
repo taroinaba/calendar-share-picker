@@ -63,6 +63,8 @@ nav b{background:var(--sun);color:var(--ink);border-radius:11px;min-width:22px;p
 .arr p{font-size:14px;color:var(--sub);margin-top:4px}
 .big{width:100%;min-height:50px;border-radius:10px;border:2px solid var(--on);color:var(--on);font-weight:700;margin-top:14px}
 #wait{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;text-align:center;padding:24px;gap:6px}
+.bell{grid-column:1/-1}.bell:empty{display:none}.bell p{font-size:14px}.ntf .big{background:var(--bg);margin-top:8px}
+a.big{display:grid;place-items:center;text-decoration:none}
 .new{background:var(--sun);color:var(--ink);border-radius:4px;padding:0 6px}
 .none p{margin-top:8px}.none ul{margin-top:4px}.none b{color:var(--ink)}
 </style></head><body>
@@ -104,6 +106,11 @@ const names=l=>l.map(c=>`「${esc(c.name)}」`).join('');
 const nothing=()=>{const use=S.cals.filter(c=>c.rule!=='off'&&!c.failed),other=S.arrived.filter(e=>calOf(e.cal).rule==='off').slice(0,3);
  return use.length?`<div class="none"><b>${names(use)}に、今日以降の予定がありません。</b>${other.length?`<p>ほかのカレンダーにある予定</p><ul>${other.map(e=>`<li>${esc(e.title)}（${md(e.date)}）… ${tag(e.cal)}</li>`).join('')}</ul>`:''}</div>`:''};
 const broken=()=>{const l=S.cals.filter(c=>c.failed&&c.rule!=='off');return l.length?`<div class="warn">${names(l)}を読み込めませんでした。「更新」を押しても直らないときは、この画面を送ってください。</div>`:''};
+// スマホの通知は入口ページで受け取る。許可はそのページで押してもらう
+const bell=()=>{const p=S.push;if(S.first||!S.notice.on||p.status==='none')return '';
+ return p.status==='on'?'<button class="big" data-k="ping">お知らせを試す</button>'
+ :`<p>${p.status==='lost'?'通知が届かなくなっています。もう一度オンにしてください。':'通知はまだオンになっていません。'}通知を受け取るスマホで押してください。${''}</p><a class="big" href="${esc(p.link)}" target="_top">スマホの通知をオンにする</a>`};
+const lost=()=>S.push.status==='lost'&&S.notice.on?'<div class="warn">お知らせの通知が届かなくなっています。「カレンダー」の黄色い「選び忘れのお知らせ」で、もう一度オンにしてください。</div>':'';
 const views={
 pick(){const w=waiting(),ids=new Set(w.map(e=>e.k)),f=only&&w.length,l=f?w:live().filter(e=>val(e)!==null||ids.has(e.k));
  return `<div class="top"><h1>今日以降の予定</h1></div>
@@ -117,10 +124,10 @@ rule(){const on=S.cals.filter(c=>c.rule!=='off').length,n=S.notice;
  return `<div class="top"><h1>カレンダーごとの共有</h1><p>「共有しない」の予定は、一覧にも出ません。</p></div>`+
  '<div>'+key()+S.cals.map(c=>`<div class="rule"><div>${tag(c.k)}${c.isNew&&!S.first||c.failed?`<div class="m">${c.isNew&&!S.first?'<span class="new">新しいカレンダー</span>':''}${c.failed?'<span>今は読み込めません</span>':''}</div>`:''}</div>${three(c.k,esc(c.name),c.rule)}</div>`).join('')+'</div>'+
  (S.first?`<div class="go"><button data-k="start"${on?'':' disabled'}>${on?'この設定で始める':'共有するカレンダーを選んでください'}</button></div>`:
- `<div class="ntf"><div><div class="t">選び忘れのお知らせ</div><div class="m" style="color:inherit">共有するか決めていない予定だけ、${LEAD[n.lead]}${n.again?'と'+AGAIN[n.again]:''}に通知が届きます</div>${n.on?`<label>1回目<select id="lead">${opts(LEAD,n.lead)}</select></label><label>2回目<select id="again">${opts(Object.fromEntries(Object.entries(AGAIN).filter(([d])=>+d<n.lead)),n.again)}</select></label><label>時刻<select id="at">${opts(Object.fromEntries(TIMES.map(t=>[t,t])),n.at)}</select></label>`:''}</div>${sw('ntf',n.on,'選び忘れのお知らせ','オン','オフ')}</div>
- <div class="arr"><div class="t">Googleに届いている最新の予定</div><p>カレンダーのアプリで書いた予定がここに出ていれば、Googleまで届いています。出ていないときは、保存先のカレンダーを確かめて、少し待ってから「更新」を押してください。</p><ul>${S.arrived.map(e=>`<li><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}<span>${md(e.date)}の予定</span><span>${esc(e.at)}に届いた</span></div></li>`).join('')||'<li>まだありません</li>'}</ul><button class="big" data-k="mail">お知らせを試す（5分後）</button></div>`)}};
+ `<div class="ntf"><div><div class="t">選び忘れのお知らせ</div><div class="m" style="color:inherit">共有するか決めていない予定だけ、${LEAD[n.lead]}${n.again?'と'+AGAIN[n.again]:''}に通知が届きます</div>${n.on?`<label>1回目<select id="lead">${opts(LEAD,n.lead)}</select></label><label>2回目<select id="again">${opts(Object.fromEntries(Object.entries(AGAIN).filter(([d])=>+d<n.lead)),n.again)}</select></label><label>時刻<select id="at">${opts(Object.fromEntries(TIMES.map(t=>[t,t])),n.at)}</select></label>`:''}</div>${sw('ntf',n.on,'選び忘れのお知らせ','オン','オフ')}<div class="bell">${bell()}</div></div>
+ <div class="arr"><div class="t">Googleに届いている最新の予定</div><p>カレンダーのアプリで書いた予定がここに出ていれば、Googleまで届いています。出ていないときは、保存先のカレンダーを確かめて、少し待ってから「更新」を押してください。</p><ul>${S.arrived.map(e=>`<li><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}<span>${md(e.date)}の予定</span><span>${esc(e.at)}に届いた</span></div></li>`).join('')||'<li>まだありません</li>'}</ul></div>`)}};
 const draw=top=>{if(!S)return;if(S.first)tab='rule';const k=document.activeElement?.dataset?.k,m=$('main'),y=m.scrollTop;
- m.innerHTML=(S.lastError?`<div class="warn">自動の更新が止まっています。「更新」を押しても直らないときは、この文を知らせてください。<br>${esc(S.lastError)}</div>`:'')+broken()+views[tab]();m.scrollTop=top?0:y;
+ m.innerHTML=(S.lastError?`<div class="warn">自動の更新が止まっています。「更新」を押しても直らないときは、この文を知らせてください。<br>${esc(S.lastError)}</div>`:'')+lost()+broken()+views[tab]();m.scrollTop=top?0:y;
  const n=waiting().length,c=S.cals.filter(x=>x.isNew).length;$('nav').hidden=S.first;
  $('nav').innerHTML=[['pick','予定',n],['shared','共有中',0],['rule','カレンダー',c]].map(([t,l,b])=>`<button data-k="t:${t}"${t===tab?' aria-current="page"':''}>${l}${b?`<b>${b}</b>`:''}</button>`).join('');
  if(k)document.querySelector(`[data-k="${k}"]`)?.focus({preventScroll:true})};
@@ -145,7 +152,7 @@ $('app').addEventListener('click',async ev=>{const el=ev.target.closest('[data-k
  if(a==='start'){el.disabled=true;el.textContent='準備しています';state('準備しています');
   try{await call('start',Object.fromEntries(S.cals.map(v=>[v.k,v.rule])));tab='pick';S.first=false;await refresh();draw(true);sync()}
   catch(err){console.error(err);draw();state('準備できませんでした');say('準備できませんでした。もう一度押してください。')}return}
- if(a==='mail'){el.disabled=true;try{const t=await call('testNotice');say(`${t}に通知が出ます。スマホで見てください。`)}catch(err){console.error(err);say('お知らせを試せませんでした。')}el.disabled=false;return}
+ if(a==='ping'){el.disabled=true;try{const sent=await call('testNotice');say(sent?'通知を送りました。少し待って、スマホで見てください。':'通知を送れませんでした。');if(!sent)await refresh(true)}catch(err){console.error(err);say('通知を送れませんでした。')}el.disabled=false;return}
  if(a==='ntf'){S.notice.on=!S.notice.on;draw();return save('saveNotice',S.notice)}
  const old=snap();
  if(a==='y'||a==='n'){const v=a==='y';if(e.sk){S.events.filter(z=>z.sk===e.sk).forEach(z=>z.series=v);save('saveChoices',[{k:'s:'+e.sk,v,date:e.date}])}else{e.pick=v;save('saveChoices',[{k:'e:'+e.k,v,date:e.date}])}
@@ -166,6 +173,8 @@ $('undo').onclick=()=>{$('toast').hidden=true;if(!back)return;const o=JSON.parse
 $('reload').onclick=async()=>{if(await refresh()&&!S.first)sync()};
 // アプリに戻ってきたとき、時間がたっていれば読み直す
 let seen=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden)seen=Date.now();else if(S&&!S.first&&Date.now()-seen>60000)refresh()});
-refresh().then(ok=>{if(ok&&!S.first)sync()});
+refresh().then(ok=>{if(!ok||S.first)return;sync();
+ // 通知をオンにして入口ページから戻ってきたとき
+ google.script.url?.getLocation(l=>{if(!l.parameter.push)return;tab='rule';draw(true);say(S.push.status==='on'?'スマホの通知をオンにしました。':'通知をオンにできませんでした。もう一度お試しください。');google.script.history?.replace({},{},'')})});
 }
 </script></body></html>
