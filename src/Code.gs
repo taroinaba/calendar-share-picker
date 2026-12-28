@@ -8,15 +8,22 @@ const CONFIG = {
   aheadDays: 365,             // 何日先までの予定を扱うか
   behindDays: 30,             // 過ぎた予定の変更を何日前まで追いかけるか
   syncMinutes: 15,            // 自動で合わせる間隔（1, 5, 10, 15, 30 のどれか）
-  notice: { on: true, lead: 7, again: 2, at: '20:00' } // お知らせの最初の設定
+  notice: { on: true, lead: 7, again: 2, at: '20:00' }, // お知らせの最初の設定
+  // ホーム画面のアイコン。誰でも開ける画像のURL（.png）。空にすると付けない
+  iconUrl: 'https://raw.githubusercontent.com/taroinaba/calendar-share-picker/main/docs/icon.png'
 };
 const APP_TAG = 'kyoyu-erabi';
+const NOTICE_TAG = 'kyoyu-erabi-notice';
 const NO_TITLE = '（タイトルなし）';
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index')
+  const page = HtmlService.createHtmlOutputFromFile('index')
     .setTitle('予定シェア') // ホーム画面に追加したときの名前になる
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  if (CONFIG.iconUrl) {
+    try { page.setFaviconUrl(CONFIG.iconUrl); } catch (e) { console.error(e); } // 絵が付かなくても画面は開く
+  }
+  return page;
 }
 
 /* ---------- 画面から呼ばれるもの ---------- */
@@ -107,6 +114,7 @@ function saveNotice(n) {
   const v = { on: !!n.on, lead: Number(n.lead) || 7, again: Number(n.again) || 0, at: /^\d\d:\d\d$/.test(n.at) ? n.at : '20:00' };
   if (v.again >= v.lead) v.again = 0;
   props_().setProperty('notice', JSON.stringify(v));
+  tryNotify_();
   return v;
 }
 
@@ -114,15 +122,18 @@ function saveNotice(n) {
 function syncNow() {
   return locked_(function () {
     const r = sync_();
+    tryNotify_(r.src);
+    delete r.src;
     r.at = Utilities.formatDate(new Date(), tz_(), 'HH:mm');
     return r;
   });
 }
 
-/** お知らせのメールが届くかを試す */
+/** お知らせがスマホに出るかを試す。5分後に鳴る予定を入れる */
 function testNotice() {
-  sendMail_('お知らせのテストです', ['このメールがスマホの通知に出れば、お知らせは届きます。']);
-  return true;
+  const start = new Date(Math.ceil((Date.now() + 5 * 60000) / 60000) * 60000);
+  addNotice_(start, '予定シェア：お知らせのテスト');
+  return Utilities.formatDate(start, tz_(), 'HH:mm');
 }
 
 /* ---------- 自動で動くもの ---------- */
@@ -130,8 +141,9 @@ function testNotice() {
 function tick() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
+  let src;
   try {
-    sync_();
+    src = sync_().src;
     props_().deleteProperty('lastError');
   } catch (e) {
     props_().setProperty('lastError', String(e.message || e).slice(0, 300));
@@ -139,7 +151,7 @@ function tick() {
   } finally {
     lock.releaseLock();
   }
-  notify_();
+  notify_(src);
 }
 
 function installTrigger_() {
@@ -149,31 +161,62 @@ function installTrigger_() {
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(CONFIG.syncMinutes).create();
 }
 
-/** 決めていない予定が近づいたら、1日に1回だけ知らせる */
-function notify_() {
+/**
+ * 決めていない予定が近づいたら、スマホの通知で知らせる。
+ * 自分のメインのカレンダーに短い予定を1つ入れ、その通知をお知らせの代わりにする。
+ * 決め終われば、通知の時刻になる前に予定ごと消える
+ */
+function notify_(read) {
   const s = load_();
-  if (!s.notice.on || !s.sharedId) return;
-  const today = day_(new Date());
-  if (Utilities.formatDate(new Date(), tz_(), 'HH:mm') < s.notice.at) return;
-  if (props_().getProperty('noticed') === today) return;
-  const days = [addDays_(s.notice.lead)];
-  if (s.notice.again) days.push(addDays_(s.notice.again));
-  const list = readSource_(s).events.filter(function (e) {
-    return days.indexOf(e.day) >= 0 && decide_(s, e) === null;
-  });
-  if (list.length) {
-    sendMail_('共有するか決めていない予定が' + list.length + '件あります', list.map(function (e) {
-      return '・' + Number(e.day.slice(5, 7)) + '月' + Number(e.day.slice(8)) + '日 ' + (e.time || '終日') + ' ' + e.title;
-    }));
+  const src = read || readSource_(s);
+  if (Object.keys(src.failed).length) return; // 読めないカレンダーがある間は、数が合わないので触らない
+  const now = new Date();
+  const today = day_(now);
+  const have = Calendar.Events.list('primary', {
+    privateExtendedProperty: 'app=' + NOTICE_TAG, singleEvents: true, maxResults: 50,
+    timeMin: range_().min, timeMax: range_().max
+  }).items || [];
+  // 次にお知らせの時刻が来る日
+  const next = Utilities.formatDate(now, tz_(), 'HH:mm') < s.notice.at ? today : shift_(today, 1);
+  let count = 0;
+  if (s.notice.on && s.sharedId) {
+    const days = [shift_(next, s.notice.lead)];
+    if (s.notice.again) days.push(shift_(next, s.notice.again));
+    count = src.events.filter(function (e) {
+      return days.indexOf(e.day) >= 0 && decide_(s, e) === null;
+    }).length;
   }
-  props_().setProperty('noticed', today);
+  let kept = false;
+  have.forEach(function (e) {
+    const day = day_(new Date(e.start.dateTime));
+    const at = Utilities.formatDate(new Date(e.start.dateTime), tz_(), 'HH:mm');
+    // 今日もう鳴ったものは、通知が消えないように翌日まで残す
+    if (day === today && new Date(e.start.dateTime) <= now) return;
+    if (!kept && count && day === next && at === s.notice.at && e.summary === noticeTitle_(count)) { kept = true; return; }
+    Calendar.Events.remove('primary', e.id);
+  });
+  if (count && !kept) addNotice_(new Date(next + 'T' + s.notice.at + ':00' + Utilities.formatDate(now, tz_(), 'XXX')), noticeTitle_(count));
 }
 
-function sendMail_(subject, lines) {
-  const url = ScriptApp.getService().getUrl();
-  MailApp.sendEmail(Calendar.Calendars.get('primary').id, '【予定シェア】' + subject,
-    lines.join('\n') + (url ? '\n\n予定シェアを開く\n' + url : ''), { name: '予定シェア' });
+/** お知らせの準備に失敗しても、共有や設定の保存は成功のままにする */
+function tryNotify_(src) {
+  try { notify_(src); } catch (e) { console.error(e); }
 }
+
+function noticeTitle_(n) { return '予定シェア：共有するか決めていない予定が' + n + '件'; }
+
+function addNotice_(start, title) {
+  const url = ScriptApp.getService().getUrl();
+  Calendar.Events.insert({
+    summary: title, description: url ? '予定シェアを開く\n' + url : '',
+    start: { dateTime: iso_(start), timeZone: tz_() },
+    end: { dateTime: iso_(new Date(start.getTime() + 10 * 60000)), timeZone: tz_() },
+    visibility: 'private', transparency: 'transparent',
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] },
+    extendedProperties: { private: { app: NOTICE_TAG } }
+  }, 'primary');
+}
+function iso_(d) { return Utilities.formatDate(d, tz_(), "yyyy-MM-dd'T'HH:mm:ssXXX"); }
 
 /* ---------- 共有用カレンダーへ写す ---------- */
 
@@ -222,6 +265,7 @@ function sync_() {
     out[j[0]]++;
   });
   tidy_(s, src);
+  out.src = src;
   return out;
 }
 
@@ -271,6 +315,8 @@ function readSource_(s) {
     catch (e) { failed[c.k] = true; return; }
     items.forEach(function (v) {
       if (v.status === 'cancelled' || !v.start || !v.end) return;
+      const own = v.extendedProperties && v.extendedProperties.private;
+      if (own && own.app === NOTICE_TAG) return; // お知らせ用の予定は扱わない
       const allDay = !!v.start.date;
       const a = allDay ? null : new Date(v.start.dateTime);
       // 終日の終了日は「翌日」で入っているので1日戻す

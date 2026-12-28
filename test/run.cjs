@@ -20,9 +20,13 @@ ok('元の予定を消すと消える',()=>{g.evs.work.length=0;g.call('syncNow'
 ok('使わないにすると消える（1件ごとの選択より優先）',()=>{g.call('saveRules',{[cal(st(),'おでかけ')]:'off'});g.call('syncNow');A(!sh().some(x=>x.includes('温泉')))});
 ok('新しいカレンダーは共有されない',()=>{g.addCal('nw','新しい','#111111');g.add('nw','nn',1,'10:00','新しい予定');g.call('syncNow');const c=st().cals.find(c=>c.name==='新しい');A(c.isNew&&c.rule==='off');A(!sh().includes('新しい予定'))});
 ok('重複した写しは片づける',()=>{const l=g.evs[g.props.sharedId],c=l.find(e=>e.summary==='家族で夕食');l.push({...c,id:'dup'});g.call('syncNow');A.equal(sh().filter(x=>x==='家族で夕食').length,1)});
-ok('お知らせ: 時刻前は送らない、1週間前に1通だけ',()=>{g.call('tick');A.equal(g.mail.length,0);g.setNow('2026-12-25T20:05:00+09:00');g.call('tick');g.call('tick');A.equal(g.mail.length,1);A(g.mail[0].body.includes('ランチ'));A(!g.mail[0].body.includes('英会話'))});
-ok('お知らせ: 間の日は来ない、2日前に来る',()=>{for(let d=26;d<=29;d++){g.setNow(`2026-12-${d}T20:05:00+09:00`);g.call('tick')}A.equal(g.mail.length,1);g.setNow('2026-12-30T20:05:00+09:00');g.call('tick');A.equal(g.mail.length,2)});
-ok('お知らせオフ',()=>{g.call('saveNotice',{on:false,lead:7,again:2,at:'20:00'});const e=g.add('fri','r2',8,'10:00','次の予定');g.setNow('2026-12-31T20:05:00+09:00');g.call('tick');A.equal(g.mail.length,2)});
+const bell=()=>g.evs.fam.filter(e=>e.extendedProperties?.private?.app==='kyoyu-erabi-notice');
+ok('お知らせ: 1週間前の時刻に、通知つきの予定が1つだけ入る',()=>{g.call('tick');g.call('tick');A.equal(bell().length,1);const e=bell()[0];A(e.start.dateTime.startsWith('2026-12-25T20:00'));A(e.summary.includes('1件'));A.deepEqual(e.reminders.overrides,[{method:'popup',minutes:0}])});
+ok('お知らせの予定は、一覧にも共有先にも出ない',()=>{const s=st();A(!JSON.stringify([s.events,s.arrived]).includes('決めていない'));A(!sh().some(x=>x.includes('予定シェア')))});
+ok('お知らせ: 鳴ったあとも当日は残り、翌日に消える。間の日は来ない',()=>{g.setNow('2026-12-25T20:05:00+09:00');g.call('tick');A.equal(bell().length,1);g.setNow('2026-12-26T00:10:00+09:00');g.call('tick');A.equal(bell().length,0);for(let d=27;d<=29;d++){g.setNow(`2026-12-${d}T12:00:00+09:00`);g.call('tick');A.equal(bell().length,0)}});
+ok('お知らせ: 2日前に入り、決めると鳴る前に消える',()=>{g.setNow('2026-12-30T12:00:00+09:00');g.call('tick');A.equal(bell().length,1);pick('ランチ',true);A.equal(bell().length,0)});
+ok('お知らせ: 時刻を変えると入れ直し、オフで消える',()=>{const e=g.add('fri','r2',7,'10:00','次の予定');g.call('tick');A.equal(bell().length,1);g.call('saveNotice',{on:true,lead:7,again:2,at:'21:00'});A.equal(bell().length,1);A(bell()[0].start.dateTime.includes('T21:00'));g.call('saveNotice',{on:false,lead:7,again:2,at:'20:00'});A.equal(bell().length,0)});
+ok('お知らせのテストは約5分後',()=>{A.equal(g.call('testNotice'),'12:05');g.evs.fam=g.evs.fam.filter(e=>!e.extendedProperties)});
 ok('過ぎた写しは残る',()=>A(sh().includes('家族で夕食')));
 ok('共有用カレンダーを消したら最初の画面に戻り、作り直せる',()=>{delete g.cals[g.props.sharedId];const x=st();A(x.first);A.throws(()=>g.call('tick'));A(g.props.lastError);g.call('start',{});A.equal(st().first,false);g.call('tick');A(!g.props.lastError);A.equal(g.trig.length,1);A.equal(sh().filter(x=>x==='英会話').length>0,true)});
 ok('不正な選択は保存しない',()=>A.throws(()=>g.call('saveChoices',[{k:'sharedId',v:true}])));

@@ -5,10 +5,10 @@ exports.make=(nowStr)=>{
  let now=new Date(nowStr).getTime();const RD=Date;
  class FD extends RD{constructor(...a){a.length?super(...a):super(now)}static now(){return now}}
  const props={},mail=[],trig=[],cals={},evs={},w={ins:0,upd:0,del:0};let seq=0;const fail={};let page=3;
- const NF=()=>{throw new Error('API call to calendar failed with error: Not Found')};
+ const P1=id=>id==='primary'?(cals.fam?'fam':Object.keys(cals)[0]):id;const NF=()=>{throw new Error('API call to calendar failed with error: Not Found')};
  const addCal=(id,summary,color,role='owner')=>{cals[id]={id,summary,backgroundColor:color,accessRole:role};evs[id]=[];return cals[id]};
  const pt=p=>p.date?RD.parse(p.date+'T00:00:00+09:00'):RD.parse(p.dateTime);
- const f=(d,z,p)=>{const j=new RD(new RD(d).getTime()+9*36e5).toISOString();return {'yyyy-MM-dd':j.slice(0,10),'HH:mm':j.slice(11,16),'M/d HH:mm':+j.slice(5,7)+'/'+ +j.slice(8,10)+' '+j.slice(11,16),"yyyy-MM-dd'T'00:00:00XXX":j.slice(0,10)+'T00:00:00+09:00'}[p]};
+ const f=(d,z,p)=>{const j=new RD(new RD(d).getTime()+9*36e5).toISOString();return {'yyyy-MM-dd':j.slice(0,10),'HH:mm':j.slice(11,16),'M/d HH:mm':+j.slice(5,7)+'/'+ +j.slice(8,10)+' '+j.slice(11,16),XXX:'+09:00',"yyyy-MM-dd'T'HH:mm:ssXXX":j.slice(0,19)+'+09:00',"yyyy-MM-dd'T'00:00:00XXX":j.slice(0,10)+'T00:00:00+09:00'}[p]};
  const J=x=>JSON.parse(JSON.stringify(x));
  const P={getProperty:k=>props[k]??null,setProperty:(k,v)=>{props[k]=String(v)},setProperties:o=>{for(const k in o)props[k]=String(o[k])},deleteProperty:k=>{delete props[k]},getProperties:()=>({...props})};
  let locked=false;
@@ -21,12 +21,12 @@ exports.make=(nowStr)=>{
  HtmlService:{},
  Calendar:{Calendars:{insert:c=>J(addCal('shared'+(++seq),c.summary,'#123456')),get:id=>id==='primary'?{id:'m@example.com'}:cals[id]?J(cals[id]):NF()},
   CalendarList:{list:o=>({items:J(Object.values(cals).filter(c=>c.accessRole==='owner'))})},
-  Events:{list:(id,o)=>{if(fail[id])throw new Error('Forbidden');if(!cals[id])NF();let l=evs[id].filter(e=>pt(e.end)>RD.parse(o.timeMin)&&pt(e.start)<RD.parse(o.timeMax));
+  Events:{list:(id,o)=>{id=P1(id);if(fail[id])throw new Error('Forbidden');if(!cals[id])NF();let l=evs[id].filter(e=>pt(e.end)>RD.parse(o.timeMin)&&pt(e.start)<RD.parse(o.timeMax));
     if(o.privateExtendedProperty){const [k,v]=o.privateExtendedProperty.split('=');l=l.filter(e=>e.extendedProperties?.private?.[k]===v)}
     const a=+(o.pageToken||0);return {items:J(l.slice(a,a+page)),nextPageToken:l.length>a+page?String(a+page):undefined}},
-   insert:(r,id)=>{w.ins++;const e={...J(r),id:'n'+(++seq),updated:new RD(now).toISOString()};evs[id].push(e);return J(e)},
+   insert:(r,id)=>{id=P1(id);w.ins++;const e={...J(r),id:'n'+(++seq),updated:new RD(now).toISOString()};evs[id].push(e);return J(e)},
    update:(r,id,eid)=>{w.upd++;const i=evs[id].findIndex(e=>e.id===eid);if(i<0)NF();evs[id][i]={...J(r),id:eid}},
-   remove:(id,eid)=>{w.del++;const i=evs[id].findIndex(e=>e.id===eid);if(i<0)NF();evs[id].splice(i,1)}}}};
+   remove:(id,eid)=>{id=P1(id);w.del++;const i=evs[id].findIndex(e=>e.id===eid);if(i<0)NF();evs[id].splice(i,1)}}}};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../src/Code.gs'),'utf8'),ctx);
  const day=n=>new RD(now+9*36e5+n*864e5).toISOString().slice(0,10);
  const add=(cal,id,n,t,title,x={})=>{const len=x.len||1;const e={id,status:'confirmed',summary:title,location:'秘密の場所',description:'秘密のメモ',updated:new RD(now-1e6+seq*1000).toISOString(),

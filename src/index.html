@@ -117,8 +117,8 @@ rule(){const on=S.cals.filter(c=>c.rule!=='off').length,n=S.notice;
  return `<div class="top"><h1>カレンダーごとの共有</h1><p>「共有しない」の予定は、一覧にも出ません。</p></div>`+
  '<div>'+key()+S.cals.map(c=>`<div class="rule"><div>${tag(c.k)}${c.isNew&&!S.first||c.failed?`<div class="m">${c.isNew&&!S.first?'<span class="new">新しいカレンダー</span>':''}${c.failed?'<span>今は読み込めません</span>':''}</div>`:''}</div>${three(c.k,esc(c.name),c.rule)}</div>`).join('')+'</div>'+
  (S.first?`<div class="go"><button data-k="start"${on?'':' disabled'}>${on?'この設定で始める':'共有するカレンダーを選んでください'}</button></div>`:
- `<div class="ntf"><div><div class="t">選び忘れのお知らせ</div><div class="m" style="color:inherit">共有するか決めていない予定だけ、${LEAD[n.lead]}${n.again?'と'+AGAIN[n.again]:''}にメールで届きます</div>${n.on?`<label>1回目<select id="lead">${opts(LEAD,n.lead)}</select></label><label>2回目<select id="again">${opts(Object.fromEntries(Object.entries(AGAIN).filter(([d])=>+d<n.lead)),n.again)}</select></label><label>時刻<select id="at">${opts(Object.fromEntries(TIMES.map(t=>[t,t])),n.at)}</select></label>`:''}</div>${sw('ntf',n.on,'選び忘れのお知らせ','オン','オフ')}</div>
- <div class="arr"><div class="t">Googleに届いている最新の予定</div><p>カレンダーのアプリで書いた予定がここに出ていれば、Googleまで届いています。出ていないときは、保存先のカレンダーを確かめて、少し待ってから「更新」を押してください。</p><ul>${S.arrived.map(e=>`<li><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}<span>${md(e.date)}の予定</span><span>${esc(e.at)}に届いた</span></div></li>`).join('')||'<li>まだありません</li>'}</ul><button class="big" data-k="mail">お知らせのメールを試しに送る</button></div>`)}};
+ `<div class="ntf"><div><div class="t">選び忘れのお知らせ</div><div class="m" style="color:inherit">共有するか決めていない予定だけ、${LEAD[n.lead]}${n.again?'と'+AGAIN[n.again]:''}に通知が届きます</div>${n.on?`<label>1回目<select id="lead">${opts(LEAD,n.lead)}</select></label><label>2回目<select id="again">${opts(Object.fromEntries(Object.entries(AGAIN).filter(([d])=>+d<n.lead)),n.again)}</select></label><label>時刻<select id="at">${opts(Object.fromEntries(TIMES.map(t=>[t,t])),n.at)}</select></label>`:''}</div>${sw('ntf',n.on,'選び忘れのお知らせ','オン','オフ')}</div>
+ <div class="arr"><div class="t">Googleに届いている最新の予定</div><p>カレンダーのアプリで書いた予定がここに出ていれば、Googleまで届いています。出ていないときは、保存先のカレンダーを確かめて、少し待ってから「更新」を押してください。</p><ul>${S.arrived.map(e=>`<li><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}<span>${md(e.date)}の予定</span><span>${esc(e.at)}に届いた</span></div></li>`).join('')||'<li>まだありません</li>'}</ul><button class="big" data-k="mail">お知らせを試す（5分後）</button></div>`)}};
 const draw=top=>{if(!S)return;if(S.first)tab='rule';const k=document.activeElement?.dataset?.k,m=$('main'),y=m.scrollTop;
  m.innerHTML=(S.lastError?`<div class="warn">自動の更新が止まっています。「更新」を押しても直らないときは、この文を知らせてください。<br>${esc(S.lastError)}</div>`:'')+broken()+views[tab]();m.scrollTop=top?0:y;
  const n=waiting().length,c=S.cals.filter(x=>x.isNew).length;$('nav').hidden=S.first;
@@ -145,7 +145,7 @@ $('app').addEventListener('click',async ev=>{const el=ev.target.closest('[data-k
  if(a==='start'){el.disabled=true;el.textContent='準備しています';state('準備しています');
   try{await call('start',Object.fromEntries(S.cals.map(v=>[v.k,v.rule])));tab='pick';S.first=false;await refresh();draw(true);sync()}
   catch(err){console.error(err);draw();state('準備できませんでした');say('準備できませんでした。もう一度押してください。')}return}
- if(a==='mail'){el.disabled=true;try{await call('testNotice');say('メールを送りました。スマホの通知に出るか見てください。')}catch(err){console.error(err);say('メールを送れませんでした。')}el.disabled=false;return}
+ if(a==='mail'){el.disabled=true;try{const t=await call('testNotice');say(`${t}に通知が出ます。スマホで見てください。`)}catch(err){console.error(err);say('お知らせを試せませんでした。')}el.disabled=false;return}
  if(a==='ntf'){S.notice.on=!S.notice.on;draw();return save('saveNotice',S.notice)}
  const old=snap();
  if(a==='y'||a==='n'){const v=a==='y';if(e.sk){S.events.filter(z=>z.sk===e.sk).forEach(z=>z.series=v);save('saveChoices',[{k:'s:'+e.sk,v,date:e.date}])}else{e.pick=v;save('saveChoices',[{k:'e:'+e.k,v,date:e.date}])}
