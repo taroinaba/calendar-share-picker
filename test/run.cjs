@@ -22,6 +22,7 @@ ok('新しいカレンダーは共有されない',()=>{g.addCal('nw','新しい
 ok('重複した写しは片づける',()=>{const l=g.evs[g.props.sharedId],c=l.find(e=>e.summary==='家族で夕食');l.push({...c,id:'dup'});g.call('syncNow');A.equal(sh().filter(x=>x==='家族で夕食').length,1)});
 const EP='https://fcm.googleapis.com/fcm/send/abc:APA91_x-y',link=()=>new URLSearchParams(st().push.link.split('#')[1]);
 const reg=(push,t=link().get('t'))=>{g.ctx.doGet({parameter:{push,t}});return st().push.status};
+ok('Apps Scriptのエディタが保存できない書き方（1n や 1_000）を使っていない',()=>{const s=require('fs').readFileSync(require('path').join(__dirname,'../src/Code.gs'),'utf8').replace(/\/\/.*|\/\*[^]*?\*\//g,'');A(!/\b(0x[0-9a-f]+|\d+)n\b|\d_\d/i.test(s))});
 ok('通知: 最初はオフ。合言葉か送り先がおかしいものは受け付けない',()=>{A.equal(st().push.status,'off');g.setNow('2026-12-25T20:05:00+09:00');g.call('tick');A.equal(g.push.length,0);A.equal(reg(EP,'x'),'off');A.equal(reg('https://evil.example/fcm.googleapis.com/'),'off');A.equal(reg('https://fcm.googleapis.com.evil.example/a'),'off');A.equal(reg('http://fcm.googleapis.com/a'),'off');g.ctx.doGet();g.ctx.doGet({parameter:{}});A.equal(st().push.status,'off')});
 ok('通知: 登録でき、同じ合言葉は2回使えない',()=>{const t=link().get('t');A.equal(reg(EP,t),'on');reg(EP+'2',t);A.equal(g.props.push,EP);A.equal(link().get('u'),'https://script.google.com/macros/s/TEST/exec')});
 ok('画面に秘密の鍵を渡さない',()=>A(!JSON.stringify(st()).includes(JSON.parse(g.props.pushKey).priv)));

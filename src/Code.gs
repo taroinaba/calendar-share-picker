@@ -247,7 +247,7 @@ function sha_(text) {
 function random_(seed) {
   let text = seed;
   for (let i = 0; i < 4; i++) text += Utilities.getUuid(); // 1つで122ビットの乱数
-  return sha_(text) % (EC.n - 1n) + 1n;
+  return sha_(text) % (EC.n - N1) + N1;
 }
 function hex_(n) { return n.toString(16).padStart(64, '0'); }
 /** Apps Script のバイト列は -128〜127 */
@@ -256,15 +256,17 @@ function bytes_(n) {
 }
 
 /* 楕円曲線 P-256。Apps Script に ES256 の署名がないため、必要な分だけ持つ */
+// Apps Script のエディタは 1n という書き方を保存できないので、BigInt() で作る
+const N0 = BigInt(0), N1 = BigInt(1), N2 = BigInt(2), N3 = BigInt(3);
 const EC = {
-  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
-  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,
-  g: [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n]
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  g: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
 };
-function mod_(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+function mod_(a, m) { const r = a % m; return r < N0 ? r + m : r; }
 function inv_(a, m) {
-  let r = mod_(a, m), s = m, x = 1n, y = 0n;
-  while (r > 1n) { const q = s / r; const t = s - q * r; s = r; r = t; const u = y - q * x; y = x; x = u; }
+  let r = mod_(a, m), s = m, x = N1, y = N0;
+  while (r > N1) { const q = s / r; const t = s - q * r; s = r; r = t; const u = y - q * x; y = x; x = u; }
   return mod_(x, m);
 }
 function ecAdd_(a, b) {
@@ -273,14 +275,14 @@ function ecAdd_(a, b) {
   const p = EC.p;
   if (a[0] === b[0] && a[1] !== b[1]) return null;
   const k = a[0] === b[0]
-    ? mod_((3n * a[0] * a[0] - 3n) * inv_(2n * a[1], p), p)
+    ? mod_((N3 * a[0] * a[0] - N3) * inv_(N2 * a[1], p), p)
     : mod_((b[1] - a[1]) * inv_(b[0] - a[0], p), p);
   const x = mod_(k * k - a[0] - b[0], p);
   return [x, mod_(k * (a[0] - x) - a[1], p)];
 }
 function ecMul_(k, pt) {
   let out = null;
-  for (let q = pt; k > 0n; k >>= 1n, q = ecAdd_(q, q)) if (k & 1n) out = ecAdd_(out, q);
+  for (let q = pt; k > N0; k >>= N1, q = ecAdd_(q, q)) if (k & N1) out = ecAdd_(out, q);
   return out;
 }
 /** SHA-256 で ECDSA 署名し、r と s を並べた64バイトを返す */
