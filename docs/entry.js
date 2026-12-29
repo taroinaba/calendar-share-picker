@@ -12,6 +12,7 @@ const given = q.get('u') || '';
 const setup = APP.test(given) && q.get('k') && q.get('t');
 if (setup) { try { localStorage.setItem('app', given); } catch (e) { /* 保存できない設定のスマホ */ } }
 const app = setup ? given : read();
+const home = location.hash === '#home' && APP.test(app); // アイコンだけを置き直すとき
 
 let prompt = null;
 window.addEventListener('beforeinstallprompt', e => {
@@ -22,7 +23,7 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 window.addEventListener('appinstalled', () => {
   $('add').hidden = true;
-  $('how').textContent = 'ホーム画面に置きました。';
+  $('how').textContent = 'ホーム画面に置きました。前のアイコンが残っていれば、消してください。';
 });
 $('add').onclick = async () => { if (prompt) { prompt.prompt(); await prompt.userChoice; prompt = null; $('add').hidden = true; } };
 
@@ -55,6 +56,13 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 if (setup) {
   $('lead').textContent = '次の2つを順番に行います。';
   $('setup').hidden = false;
+} else if (home) {
+  $('lead').textContent = 'ホーム画面のアイコンを置き直します。';
+  $('t1').textContent = 'ホーム画面に置く';
+  $('bell').hidden = true;
+  $('setup').hidden = false;
+  $('open').href = app;
+  $('open').hidden = false;
 } else if (APP.test(app)) {
   $('open').href = app;
   $('open').hidden = false;
