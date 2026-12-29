@@ -99,6 +99,8 @@ a.big{display:grid;place-items:center;text-decoration:none}
 <script>
 {
 'use strict';
+// 入口ページの中で開かれたとき、表示できたことを知らせる
+if(window.top!==window)window.top.postMessage('yotei-share:ready','*');
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const call=(fn,...a)=>new Promise((ok,ng)=>google.script.run.withSuccessHandler(r=>ok(JSON.parse(r))).withFailureHandler(ng).api(fn,JSON.stringify(a)));
 const RULE={off:'共有しない',ask:'1件ずつ選ぶ',on:'すべて共有'};
@@ -162,8 +164,10 @@ const sync=async()=>{const r=rev;state('共有先に反映しています');
  try{const x=await call('syncNow');if(r===rev)state(x.left?`残り${x.left}件は自動で反映します`:`${x.at} 共有先に反映しました`)}
  catch(e){if(r===rev)state('反映できませんでした。自動でやり直します');console.error(e)}};
 const loading=on=>{const w=$('wait');w.querySelector('.pic').classList.toggle('still',!on);w.querySelector('b').textContent=on?'予定を読み込んでいます':'読み込めませんでした';w.querySelector('span').textContent=on?'10秒ほどかかることがあります':'通信を確かめて、もう一度お試しください';$('retry').hidden=on};
+// 知らないサイトの中に埋め込まれていたら、予定を出さない
+const strange=n=>{const a=location.ancestorOrigins,o=a&&a.length&&a[a.length-1];return !!o&&/^https?:/.test(o)&&o!=='https://script.google.com'&&!(n.push.link&&o===new URL(n.push.link).origin)};
 const refresh=async quiet=>{if(!S)loading(true);if(pending)await saving;const r=rev;$('reload').disabled=true;if(!quiet)state('読み込んでいます');
- try{const n=await call('getState');if(r===rev||!S){S=n;S.events.forEach(e=>{for(const k of['pick','series'])if(typeof e[k]!=='boolean')e[k]=null});if(!S.first)S.events.forEach(e=>e.t=e.t||'');draw();if(!quiet)state(`${S.now} に更新`)}$('wait').hidden=true;return true}
+ try{const n=await call('getState');if(strange(n))throw new Error('unknown frame');if(r===rev||!S){S=n;S.events.forEach(e=>{for(const k of['pick','series'])if(typeof e[k]!=='boolean')e[k]=null});if(!S.first)S.events.forEach(e=>e.t=e.t||'');draw();if(!quiet)state(`${S.now} に更新`)}$('wait').hidden=true;return true}
  catch(e){console.error(e);if(!S)loading(false);state('読み込めませんでした');return false}
  finally{$('reload').disabled=false}};
 const snap=()=>JSON.stringify({p:S.events.map(e=>[e.k,e.pick,e.series]),r:S.cals.map(c=>[c.k,c.rule])});

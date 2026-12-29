@@ -21,6 +21,8 @@ function doGet(e) {
     .setTitle('予定シェア') // ホーム画面に追加したときの名前になる
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   if (CONFIG.entryUrl) {
+    // 入口ページの中に表示できるようにする（開けるのは今までどおり本人だけ）
+    page.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     try { page.setFaviconUrl(CONFIG.entryUrl + 'icon.png'); } catch (e) { console.error(e); } // 絵が付かなくても画面は開く
   }
   return page;
@@ -181,7 +183,7 @@ function notify_(src) {
 function pushState_(s) {
   if (!CONFIG.entryUrl) return { status: 'none' };
   const link = '&u=' + encodeURIComponent(ScriptApp.getService().getUrl());
-  return { status: s.raw.push ? 'on' : s.raw.pushLost ? 'lost' : 'off', link: CONFIG.entryUrl + '#k=' + pushKey_().pub + '&t=' + pushToken_() + link };
+  return { status: s.raw.push ? 'on' : s.raw.pushLost ? 'lost' : 'off', link: CONFIG.entryUrl + '#k=' + pushKey_().pub + '&t=' + pushToken_() + '&f=1' + link };
 }
 
 /** 入口ページから戻ってきたとき、通知の送り先を覚える。合言葉が違うものは受け付けない */

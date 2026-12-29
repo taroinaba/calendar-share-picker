@@ -18,7 +18,7 @@ exports.make=(nowStr)=>{
  LockService:{getScriptLock:()=>({tryLock:()=>locked?false:(locked=true),releaseLock:()=>{locked=false}})},
  ScriptApp:{getProjectTriggers:()=>trig.slice(),deleteTrigger:t=>trig.splice(trig.indexOf(t),1),newTrigger:h=>({timeBased:()=>({everyMinutes:m=>({create:()=>trig.push({m,getHandlerFunction:()=>h})})})}),getService:()=>({getUrl:()=>'https://script.google.com/macros/s/TEST/exec'})},
  UrlFetchApp:{fetch:(url,o)=>{push.push({url,...J(o)});return {getResponseCode:()=>g.pushCode}}},BigInt,
- HtmlService:{createHtmlOutputFromFile:()=>{const h={setTitle:()=>h,addMetaTag:()=>h,setFaviconUrl:u=>{h.icon=u;return h}};return h}},
+ HtmlService:{XFrameOptionsMode:{ALLOWALL:'ALLOWALL'},createHtmlOutputFromFile:()=>{const h={setTitle:()=>h,addMetaTag:()=>h,setXFrameOptionsMode:m=>{h.frame=m;return h},setFaviconUrl:u=>{h.icon=u;return h}};return h}},
  Calendar:{Calendars:{insert:c=>J(addCal('shared'+(++seq),c.summary,'#123456')),get:id=>id==='primary'?{id:'m@example.com'}:cals[id]?J(cals[id]):NF()},
   CalendarList:{list:o=>({items:J(Object.values(cals).filter(c=>c.accessRole==='owner'))})},
   Events:{list:(id,o)=>{if(fail[id])throw new Error('Forbidden');if(!cals[id])NF();let l=evs[id].filter(e=>pt(e.end)>RD.parse(o.timeMin)&&pt(e.start)<RD.parse(o.timeMax));
