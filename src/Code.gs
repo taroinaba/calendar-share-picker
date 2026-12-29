@@ -4,7 +4,7 @@
  * 写すのは予定名と日時だけです。元の予定は変更しません。
  */
 const CONFIG = {
-  sharedName: '共有の予定',   // 最初に作る共有用カレンダーの名前（あとでGoogle側で変えてもよい）
+  sharedName: '共有の予定',   // 名前を決めずに始めたときの、共有用カレンダーの名前
   aheadDays: 365,             // 何日先までの予定を扱うか
   behindDays: 30,             // 過ぎた予定の変更を何日前まで追いかけるか
   syncMinutes: 15,            // 自動で合わせる間隔（1, 5, 10, 15, 30 のどれか）
@@ -81,11 +81,11 @@ function getState() {
 }
 
 /** 最初の設定。共有用カレンダーと自動更新を用意する */
-function start(rules) {
+function start(rules, name) {
   return locked_(function () {
     const s = load_();
     if (!s.sharedId || !sharedExists_(s.sharedId)) {
-      const cal = Calendar.Calendars.insert({ summary: CONFIG.sharedName, timeZone: tz_(), description: '「予定シェア」で選んだ予定が自動で入ります。' });
+      const cal = Calendar.Calendars.insert({ summary: String(name || '').trim().slice(0, 50) || CONFIG.sharedName, timeZone: tz_(), description: '「予定シェア」で選んだ予定が自動で入ります。' });
       props_().setProperty('sharedId', cal.id);
     }
     saveRules_(rules);

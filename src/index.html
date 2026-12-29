@@ -43,6 +43,7 @@ h3{font-size:15px;font-weight:700;padding:20px 16px 4px}
 .go{position:sticky;bottom:-32px;margin-bottom:-32px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);box-shadow:0 -4px 16px #0002}.go button{width:100%;min-height:52px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px}.go button:disabled{background:var(--off);color:#fff}
 .ntf{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px;background:var(--sun)}
 .ntf label{min-width:0;font-size:14px;display:flex;align-items:center;gap:8px;margin-top:6px}
+.nm{padding:20px 16px 28px}.nm label{font-weight:700;font-size:17px}.nm p{font-size:14px;color:var(--sub);margin:2px 0 10px}
 .ntf .sw,.ntf .sw[aria-checked=true]{color:var(--ink)}
 input,select{background:var(--bg);border:1px solid var(--off);border-radius:10px;min-height:46px;padding:0 12px;width:100%}
 .ntf select{width:auto}
@@ -146,7 +147,7 @@ shared(){const l=live().filter(e=>val(e)===true);
 rule(){const on=S.cals.filter(c=>c.rule!=='off').length,n=S.notice;
  return `<div class="top"><h1>カレンダーごとの共有</h1><p>「共有しない」の予定は、一覧にも出ません。</p></div>`+
  '<div>'+key()+S.cals.map(c=>`<div class="rule"><div>${tag(c.k)}${c.isNew&&!S.first||c.failed?`<div class="m">${c.isNew&&!S.first?'<span class="new">新しいカレンダー</span>':''}${c.failed?'<span>今は読み込めません</span>':''}</div>`:''}</div>${three(c.k,esc(c.name),c.rule)}</div>`).join('')+'</div>'+
- (S.first?`<div class="go"><button data-k="start"${on?'':' disabled'}>${on?'この設定で始める':'共有するカレンダーを選んでください'}</button></div>`:
+ (S.first?`<div class="nm"><label for="nm">共有相手に見える名前</label><p>相手のGoogleカレンダーに、この名前で出ます。自分の名前を入れると、ほかの人のものと区別できます。</p><input id="nm" maxlength="50" autocomplete="off" placeholder="〇〇の予定" value="${esc(S.name||'')}"></div><div class="go"><button data-k="start"${on?'':' disabled'}>${on?'この設定で始める':'共有するカレンダーを選んでください'}</button></div>`:
  `<div class="ntf"><div><div class="t">選び忘れのお知らせ</div><div class="m" style="color:inherit">共有するか決めていない予定だけ、${LEAD[n.lead]}${n.again?'と'+AGAIN[n.again]:''}に通知が届きます</div>${n.on?`<label>1回目<select id="lead">${opts(LEAD,n.lead)}</select></label><label>2回目<select id="again">${opts(Object.fromEntries(Object.entries(AGAIN).filter(([d])=>+d<n.lead)),n.again)}</select></label><label>時刻<select id="at">${opts(Object.fromEntries(TIMES.map(t=>[t,t])),n.at)}</select></label>`:''}</div>${sw('ntf',n.on,'選び忘れのお知らせ','オン','オフ')}<div class="bell">${bell()}</div></div>
  <div class="arr"><div class="t">Googleに届いている最新の予定</div><p>カレンダーのアプリで書いた予定がここに出ていれば、Googleまで届いています。出ていないときは、保存先のカレンダーを確かめて、少し待ってから「更新」を押してください。</p><ul>${S.arrived.map(e=>`<li><div class="t">${esc(e.title)}</div><div class="m">${tag(e.cal)}<span>${md(e.date)}の予定</span><span>${esc(e.at)}に届いた</span></div></li>`).join('')||'<li>まだありません</li>'}</ul></div>`)}};
 const draw=top=>{if(!S)return;if(S.first)tab='rule';const k=document.activeElement?.dataset?.k,m=$('main'),y=m.scrollTop;
@@ -176,7 +177,7 @@ $('app').addEventListener('click',async ev=>{const el=ev.target.closest('[data-k
  if(a==='t'){const leave=tab==='rule'&&x!=='rule'&&S.cals.filter(v=>v.isNew);tab=x;if(leave&&leave.length){const r={};leave.forEach(v=>{v.isNew=false;r[v.k]=v.rule});save('saveRules',r)}return draw(true)}
  if(a==='only'){only=!only;return draw(true)}
  if(a==='start'){el.disabled=true;el.textContent='準備しています';state('準備しています');
-  try{await call('start',Object.fromEntries(S.cals.map(v=>[v.k,v.rule])));tab='pick';S.first=false;await refresh();draw(true);sync()}
+  try{await call('start',Object.fromEntries(S.cals.map(v=>[v.k,v.rule])),S.name||'');tab='pick';S.first=false;await refresh();draw(true);sync()}
   catch(err){console.error(err);draw();state('準備できませんでした');say('準備できませんでした。もう一度押してください。')}return}
  if(a==='ping'){el.disabled=true;try{const sent=await call('testNotice');say(sent?'通知を送りました。少し待って、スマホで見てください。':'通知を送れませんでした。');if(!sent)await refresh(true)}catch(err){console.error(err);say('通知を送れませんでした。')}el.disabled=false;return}
  if(a==='ntf'){S.notice.on=!S.notice.on;draw();return save('saveNotice',S.notice)}
@@ -189,6 +190,7 @@ $('app').addEventListener('click',async ev=>{const el=ev.target.closest('[data-k
   save('saveRules',{[x]:c.rule});
   if(was==='off')saving.then(()=>refresh(true));
   say(`「${c.name}」は「${RULE[q]}」にしました${q==='off'&&n?`。共有中の${n}件も共有先から消えます`:''}`,old)}});
+$('main').addEventListener('input',ev=>{if(ev.target.id==='nm')S.name=ev.target.value});
 $('main').addEventListener('change',ev=>{const f=ev.target.id,v=ev.target.value;if(!['lead','again','at'].includes(f))return;
  S.notice[f]=f==='at'?v:+v;if(S.notice.again>=S.notice.lead)S.notice.again=2;draw();$(f).focus({preventScroll:true});save('saveNotice',S.notice)});
 $('undo').onclick=()=>{$('toast').hidden=true;if(!back)return;const o=JSON.parse(back),p=new Map(o.p.map(v=>[v[0],v])),list=[],done=new Set,rules={};
